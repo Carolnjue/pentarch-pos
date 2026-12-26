@@ -12,7 +12,7 @@ import { receiveTransfer, cancelTransfer, r3 } from '../../core/inventory.js';
 import { transferHtml } from '../../print/stockdocs.js';
 import { QtyIn, StatusPill, fq, unitOf, dtm, branchName, userName, ctxPrint } from './common.jsx';
 import * as S from '../../state.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 
 export default function TransferView({ params }) {
   const [tr, setTr] = useState(null);
@@ -29,7 +29,7 @@ export default function TransferView({ params }) {
   const diffs = tr.lines.filter((l) => r3((got[l.product_id] ?? l.qty) - l.qty) !== 0);
   const print = () => previewPrint(transferHtml(tr, ctxPrint(), branchName), { title: tr.no, paper: 'a4' });
   const receive = async () => {
-    const msg = diffs.length ? t('{n} items are different from what was sent. The difference will be recorded as lost in transit (or extra).', { n: diffs.length }) : t('Everything arrived as sent.');
+    const msg = diffs.length ? tn(diffs.length, '{n} item is different from what was sent. The difference will be recorded as lost in transit (or extra).', '{n} items are different from what was sent. The difference will be recorded as lost in transit (or extra).', { n: diffs.length }) : t('Everything arrived as sent.');
     if (!(await confirm({ title: t('Confirm what arrived?'), message: msg, ok: t('Yes, receive') }))) return;
     setBusy(true);
     try { await receiveTransfer(tr, got, note); toast(t('Stock received into {b}', { b: branchName(tr.to_branch_id) })); }
@@ -67,7 +67,7 @@ export default function TransferView({ params }) {
       {canReceive && (
         <div class="card pad row wrap" style={{ alignItems: 'flex-end' }}>
           <Input class="grow" label={t('Note (optional)')} value={note} onValue={setNote} placeholder={t('e.g. 2 packets torn')} />
-          <Btn variant="primary" size="lg" icon="check" disabled={busy} onClick={receive}>{diffs.length ? t('Receive with {n} differences', { n: diffs.length }) : t('Receive all')}</Btn>
+          <Btn variant="primary" size="lg" icon="check" disabled={busy} onClick={receive}>{diffs.length ? tn(diffs.length, 'Receive with {n} difference', 'Receive with {n} differences', { n: diffs.length }) : t('Receive all')}</Btn>
         </div>
       )}
       {tr.status === 'received' && <div class={'callout ' + (tr.discrepancy ? 'bad' : 'ok')}><Icon name={tr.discrepancy ? 'alert' : 'check-circle'} size={18} /><span>{t('Received {d} by {u}.', { d: dtm(tr.received_at), u: userName(tr.received_by) || '—' })} {tr.short > 0 && t('{n} short (lost in transit).', { n: fq(tr.short) })} {tr.over > 0 && t('{n} extra.', { n: fq(tr.over) })} {tr.receive_note}</span></div>}

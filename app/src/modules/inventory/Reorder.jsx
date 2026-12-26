@@ -47,7 +47,7 @@ export default function Reorder() {
   return (
     <div class="page wide" style={{ maxWidth: '1500px' }}>
       <PageHeader title={t('Stock')} sub={t('Items at or below their reorder level, with a suggested quantity based on the last 30 days of sales')}
-        actions={canOrder && <Btn variant="primary" icon="file" disabled={!chosen.length || busy || !sups.length} onClick={create}>{Object.keys(groups).length > 1 ? t('Create {n} purchase orders', { n: Object.keys(groups).length }) : t('Create purchase order')}</Btn>} />
+        actions={canOrder && <Btn variant="primary" icon="file" disabled={!chosen.length || busy || !sups.length} onClick={create}>{Object.keys(groups).length > 1 ? tn(Object.keys(groups).length, 'Create {n} purchase order', 'Create {n} purchase orders', { n: Object.keys(groups).length }) : t('Create purchase order')}</Btn>} />
       <StockTabs active="/inventory/reorder" />
       {rows && rows.length > 0 && <div class="inv-stats">
         <Stat label={t('Need reordering')} value={rows.length} icon="alert" />

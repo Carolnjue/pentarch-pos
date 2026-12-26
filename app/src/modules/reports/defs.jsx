@@ -18,6 +18,7 @@ import { expenseCatLabel } from '../expenses/cats.js';
 import { catColor } from './expcolors.js';
 import * as S from '../../state.js';
 import { t, tn } from '../../i18n/index.js';
+import { actionLabel } from '../../lib/actions.js';
 
 export const GROUPS = () => [
   { id: 'sales', label: t('Sales'), icon: 'receipt' },
@@ -72,7 +73,7 @@ export const REPORTS = [
       const ch = E.change(tt.net, pt.net);
       const rows = days.slice().reverse().filter((d) => d.d0 <= Date.now());
       return {
-        sentence: tt.count ? t('You sold {total} from {n} sales{chg}.', { total: m0(tt.net), n: tt.count.toLocaleString('en-KE'), chg: ch == null ? '' : t(', {p} compared with the period before', { p: pctS(ch) }) }) + (best && days.length > 1 ? ' ' + t('Best day: {d} ({v}).', { d: dayLabel(best.d0), v: m0(best.total) }) : '') : '',
+        sentence: tt.count ? tn(tt.count.toLocaleString('en-KE'), 'You sold {total} from {n} sale{chg}.', 'You sold {total} from {n} sales{chg}.', { total: m0(tt.net), n: tt.count.toLocaleString('en-KE'), chg: ch == null ? '' : t(', {p} compared with the period before', { p: pctS(ch) }) }) + (best && days.length > 1 ? ' ' + t('Best day: {d} ({v}).', { d: dayLabel(best.d0), v: m0(best.total) }) : '') : '',
         kpis: [
           { label: t('Net sales'), value: tt.net, kind: 'money', sub: ch == null ? null : pctS(ch) + ' ' + t('vs previous period'), tone: ch == null ? null : ch >= 0 ? 'up' : 'down' },
           { label: t('Sales (receipts)'), value: tt.count, kind: 'int', sub: pt.count ? pctS(E.change(tt.count, pt.count)) + ' ' + t('vs previous period') : null },
@@ -107,7 +108,7 @@ export const REPORTS = [
       const cost = canCost();
       const top = rows.slice(0, 10);
       return {
-        sentence: rows.length ? t('{n} different products sold. Top seller: {p} ({v}).', { n: rows.length, p: rows[0].name, v: m0(rows[0].total) }) : '',
+        sentence: rows.length ? tn(rows.length, '{n} product sold. Top seller: {p} ({v}).', '{n} different products sold. Top seller: {p} ({v}).', { n: rows.length, p: rows[0].name, v: m0(rows[0].total) }) : '',
         kpis: [
           { label: t('Products sold'), value: rows.length, kind: 'int' }, { label: t('Items sold'), value: sumOf(rows, 'qty'), kind: 'qty' },
           { label: t('Sales'), value: sumOf(rows, 'total'), kind: 'money' }, ...(cost ? [{ label: t('Gross profit'), value: sumOf(rows, 'profit'), kind: 'money' }] : [])
@@ -148,7 +149,7 @@ export const REPORTS = [
       const rows = E.byStaff(ss, rs).map((r) => ({ ...r, name: staffName(users, r.id), role: t(ROLE_LABELS[users.get(r.id)?.role] || '') }));
       const top = rows[0];
       return {
-        sentence: top?.count ? t('{name} sold the most: {v} from {n} sales.', { name: top.name, v: m0(top.total), n: top.count }) : '',
+        sentence: top?.count ? tn(top.count, '{name} sold the most: {v} from {n} sale.', '{name} sold the most: {v} from {n} sales.', { name: top.name, v: m0(top.total) }) : '',
         kpis: [{ label: t('Staff who sold'), value: rows.filter((r) => r.count).length, kind: 'int' }, { label: t('Sales'), value: sumOf(rows, 'total'), kind: 'money' }, { label: t('Voids'), value: sumOf(rows, 'voids'), kind: 'int', tone: sumOf(rows, 'voids') ? 'down' : null }, { label: t('Discounts given'), value: sumOf(rows, 'discount'), kind: 'money' }],
         charts: rows.length ? [{ title: t('Sales by staff'), wide: true, render: () => <HBars rows={rows.filter((r) => r.total).map((r, i) => ({ label: r.name, sub: r.role, value: r.total / 100, right: kes(r.total), color: SERIES[i % SERIES.length] }))} /> }] : [],
         tables: [{ title: t('Staff'), columns: [T('name', t('Staff')), T('role', t('Role'), { hideMobile: true }), I('count', t('Sales')), M('total', t('Total')), M('avg', t('Average sale'), { hideMobile: true }), M('discount', t('Discounts'), { hideMobile: true }), I('voids', t('Voids')), I('returns', t('Returns'), { hideMobile: true }), M('refunds', t('Refunded'), { hideMobile: true })],
@@ -207,7 +208,7 @@ export const REPORTS = [
       const named = rows.filter((r) => r.id);
       const tot = sumOf(rows, 'total');
       return {
-        sentence: named.length ? t('{p}% of sales came from {n} named customers. Best customer: {c} ({v}).', { p: tot ? ((sumOf(named, 'total') / tot) * 100).toFixed(0) : 0, n: named.length, c: named[0].name, v: m0(named[0].total) }) : '',
+        sentence: named.length ? tn(named.length, '{p}% of sales came from {n} named customer. Best customer: {c} ({v}).', '{p}% of sales came from {n} named customers. Best customer: {c} ({v}).', { p: tot ? ((sumOf(named, 'total') / tot) * 100).toFixed(0) : 0, n: named.length, c: named[0].name, v: m0(named[0].total) }) : '',
         kpis: [{ label: t('Named customers'), value: named.length, kind: 'int' }, { label: t('Their purchases'), value: sumOf(named, 'total'), kind: 'money' }, { label: t('Walk-in sales'), value: rows.find((r) => !r.id)?.total || 0, kind: 'money' }, { label: t('Sold on credit'), value: sumOf(rows, 'credit'), kind: 'money' }],
         charts: named.length ? [{ title: t('Top customers'), wide: true, render: () => <HBars rows={named.slice(0, 10).map((r) => ({ label: r.name, sub: tn(r.count, '{n} visit', '{n} visits'), value: r.total / 100, right: kes(r.total) }))} onPick={(r, i) => navigate('/customers/' + named[i].id)} color={C.teal} /> }] : [],
         tables: [{ title: t('Customers'), rowClick: (r) => r.id && navigate('/customers/' + r.id), columns: [T('name', t('Customer')), T('phone', t('Phone'), { hideMobile: true, get: (r) => prettyPhone(r.phone) }), I('count', t('Visits')), M('total', t('Spent')), M('avg', t('Average sale'), { hideMobile: true }), DT('last', t('Last visit'), { hideMobile: true }), M('balance', t('Owes now'))],
@@ -340,7 +341,7 @@ export const REPORTS = [
       const out = rows.filter((r) => r.qty <= 0).length;
       const cost = canCost();
       return {
-        sentence: rows.length ? t('{n} items need reordering ({o} are out of stock).', { n: rows.length, o: out }) + (cost ? ' ' + t('Suggested order costs about {v}.', { v: m0(sumOf(rows, 'orderCost')) }) : '') : '',
+        sentence: rows.length ? tn(rows.length, '{n} item needs reordering ({o} out of stock).', '{n} items need reordering ({o} are out of stock).', { n: rows.length, o: out }) + (cost ? ' ' + t('Suggested order costs about {v}.', { v: m0(sumOf(rows, 'orderCost')) }) : '') : '',
         kpis: [{ label: t('To reorder'), value: rows.length, kind: 'int', tone: rows.length ? 'down' : null }, { label: t('Out of stock'), value: out, kind: 'int', tone: out ? 'down' : null }, ...(cost ? [{ label: t('Suggested order cost'), value: sumOf(rows, 'orderCost'), kind: 'money' }] : [])],
         charts: [],
         tables: [{ title: t('Reorder list'), rowClick: (r) => navigate('/products/' + r.id), columns: [T('name', t('Product')), Q('qty', t('On hand'), { render: (r) => <Badge tone={r.qty <= 0 ? 'bad' : 'warn'}>{fmtQ(r.qty)}</Badge> }), Q('reorder', t('Reorder level')), Q('suggest', t('Suggested order')), ...(cost ? [M('cost', t('Cost'), { hideMobile: true }), M('orderCost', t('Order cost'))] : [])],
@@ -384,7 +385,7 @@ export const REPORTS = [
       const dead = rows.filter((r) => r.sold === 0);
       const cost = canCost();
       return {
-        sentence: rows.length ? t('{n} products did not sell in the last {d} days.', { n: dead.length, d: days }) + (cost ? ' ' + t('Stock tied up: {v} at cost.', { v: m0(sumOf(rows, 'costValue')) }) : '') + ' ' + t('Consider a promotion or stop reordering them.') : '',
+        sentence: rows.length ? tn(dead.length, '{n} product did not sell in the last {d} days.', '{n} products did not sell in the last {d} days.', { n: dead.length, d: days }) + (cost ? ' ' + t('Stock tied up: {v} at cost.', { v: m0(sumOf(rows, 'costValue')) }) : '') + ' ' + t('Consider a promotion or stop reordering them.') : '',
         kpis: [{ label: t('Not sold'), value: dead.length, kind: 'int', tone: dead.length ? 'down' : null }, { label: t('Slow sellers'), value: rows.length - dead.length, kind: 'int' }, ...(cost ? [{ label: t('Money tied up (at cost)'), value: sumOf(rows, 'costValue'), kind: 'money' }] : [])],
         charts: [],
         tables: [{ title: t('Products'), rowClick: (r) => navigate('/products/' + r.id), columns: [T('name', t('Product')), T('status', t('Status'), { render: (r) => <Badge tone={r.sold === 0 ? 'bad' : 'warn'}>{r.status}</Badge> }), Q('qty', t('On hand')), Q('sold', t('Sold in period')), I('idle', t('Days since last sale'), { text: (r) => r.idle ?? '', render: (r) => (r.idle == null ? t('Never') : r.idle) }), ...(cost ? [M('costValue', t('Value at cost'))] : [])],
@@ -401,7 +402,7 @@ export const REPORTS = [
       const rows = E.purchasesBySupplier(g, sp).map((r) => ({ ...r, name: mapName(sups, r.id, t('No supplier')) }));
       const tot = sumOf(rows, 'total');
       return {
-        sentence: rows.length && tot ? t('You received goods worth {v} from {n} suppliers. Biggest: {s} ({p}%).', { v: m0(tot), n: rows.filter((r) => r.total).length, s: rows[0].name, p: ((rows[0].total / tot) * 100).toFixed(0) }) : '',
+        sentence: rows.length && tot ? tn(rows.filter((r) => r.total).length, 'You received goods worth {v} from {n} supplier: {s}.', 'You received goods worth {v} from {n} suppliers. Biggest: {s} ({p}%).', { v: m0(tot), n: rows.filter((r) => r.total).length, s: rows[0].name, p: ((rows[0].total / tot) * 100).toFixed(0) }) : '',
         kpis: [{ label: t('Deliveries'), value: sumOf(rows, 'grns'), kind: 'int' }, { label: t('Purchased'), value: tot, kind: 'money' }, { label: t('Paid'), value: sumOf(rows, 'paid'), kind: 'money' }],
         charts: tot ? [{ title: t('Purchases by supplier'), wide: true, render: () => <HBars rows={rows.filter((r) => r.total).slice(0, 10).map((r) => ({ label: r.name, sub: tn(r.grns, '{n} delivery', '{n} deliveries'), value: r.total / 100, right: kes(r.total) }))} color={C.tealD} /> }] : [],
         tables: [{ title: t('Suppliers'), columns: [T('name', t('Supplier')), I('grns', t('Deliveries')), ...(sumOf(rows, 'returns') ? [M('received', t('Received'), { hideMobile: true }), M('returns', t('Returned'), { hideMobile: true })] : []), M('total', t('Purchased')), M('paidAtDelivery', t('Paid on delivery'), { hideMobile: true }), M('payments', t('Later payments'), { hideMobile: true }), M('paid', t('Total paid')), DT('last', t('Last delivery'), { hideMobile: true })],
@@ -418,7 +419,7 @@ export const REPORTS = [
       const owe = rows.filter((r) => r.balance > 0);
       const overdue = owe.filter((r) => r.overdue > 0);
       return {
-        sentence: owe.length ? t('You owe {n} suppliers a total of {v}.', { n: owe.length, v: m0(sumOf(owe, 'balance')) }) + (overdue.length ? ' ' + tn(overdue.length, '{n} is past its payment terms.', '{n} are past their payment terms.') : '') : '',
+        sentence: owe.length ? tn(owe.length, 'You owe {n} supplier a total of {v}.', 'You owe {n} suppliers a total of {v}.', { n: owe.length, v: m0(sumOf(owe, 'balance')) }) + (overdue.length ? ' ' + tn(overdue.length, '{n} is past its payment terms.', '{n} are past their payment terms.') : '') : '',
         kpis: [{ label: t('Suppliers'), value: rows.length, kind: 'int' }, { label: t('You owe'), value: sumOf(owe, 'balance'), kind: 'money', tone: owe.length ? 'down' : null }, { label: t('Overdue'), value: sumOf(overdue, 'balance'), kind: 'money', tone: overdue.length ? 'down' : null }],
         charts: [],
         tables: [{ title: t('Suppliers'), columns: [T('name', t('Supplier')), T('phone', t('Phone'), { hideMobile: true, get: (r) => prettyPhone(r.phone) }), I('terms', t('Terms (days)'), { hideMobile: true }), M('total', t('Purchased')), M('paid', t('Paid'), { hideMobile: true }), M('balance', t('Balance'), { render: (r) => <b class={r.balance > 0 ? 'down' : ''}>{kes(r.balance)}</b> }), I('overdue', t('Days overdue'), { render: (r) => (r.overdue ? <Badge tone="bad">{r.overdue}</Badge> : '—'), text: (r) => r.overdue || '' })],
@@ -437,7 +438,7 @@ export const REPORTS = [
       const old = sumOf(rows, 'b60') + sumOf(rows, 'b90');
       const over = rows.filter((r) => r.limit && r.balance > r.limit).length;
       return {
-        sentence: rows.length ? t('{n} customers owe you {v}.', { n: rows.length, v: m0(tot) }) + (old ? ' ' + t('{v} is older than 60 days — follow up first.', { v: m0(old) }) : '') + (over ? ' ' + tn(over, '{n} customer is over their credit limit.', '{n} customers are over their credit limit.') : '') : '',
+        sentence: rows.length ? tn(rows.length, '{n} customer owes you {v}.', '{n} customers owe you {v}.', { n: rows.length, v: m0(tot) }) + (old ? ' ' + t('{v} is older than 60 days — follow up first.', { v: m0(old) }) : '') + (over ? ' ' + tn(over, '{n} customer is over their credit limit.', '{n} customers are over their credit limit.') : '') : '',
         kpis: [{ label: t('Total owed'), value: tot, kind: 'money', tone: tot ? 'down' : null }, { label: t('0–30 days'), value: sumOf(rows, 'b0'), kind: 'money' }, { label: t('31–60 days'), value: sumOf(rows, 'b30'), kind: 'money' }, { label: t('61–90 days'), value: sumOf(rows, 'b60'), kind: 'money' }, { label: t('Over 90 days'), value: sumOf(rows, 'b90'), kind: 'money', tone: sumOf(rows, 'b90') ? 'down' : null }],
         charts: tot ? [{ title: t('Age of debt'), wide: true, render: () => { const parts = [{ label: t('0–30 days'), value: sumOf(rows, 'b0'), color: C.teal }, { label: t('31–60 days'), value: sumOf(rows, 'b30'), color: C.sun }, { label: t('61–90 days'), value: sumOf(rows, 'b60'), color: '#e8833a' }, { label: t('Over 90 days'), value: sumOf(rows, 'b90'), color: C.coral }]; return <div><Stack parts={parts} height={22} /><div class="legend" style={{ marginTop: '10px' }}>{parts.map((x) => <span><i style={{ background: x.color }} />{x.label} <b class="mono">{kes(x.value)}</b></span>)}</div></div>; } }] : [],
         tables: [{ title: t('Debtors'), rowClick: (r) => navigate('/reports/statement?customer=' + r.id), columns: [T('name', t('Customer')), T('phone', t('Phone'), { hideMobile: true, get: (r) => prettyPhone(r.phone) }), M('b0', t('0–30'), { hideMobile: true }), M('b30', t('31–60'), { hideMobile: true }), M('b60', t('61–90'), { hideMobile: true }), M('b90', t('90+'), { hideMobile: true }), M('balance', t('Total'), { render: (r) => <b class="down">{kes(r.balance)}</b> }), M('limit', t('Credit limit'), { hideMobile: true, render: (r) => (r.limit ? <span class={r.balance > r.limit ? 'down bold' : ''}>{kes(r.limit)}</span> : '—') })],
@@ -674,16 +675,8 @@ export const fmtQ = (q) => (q == null ? '' : Number.isInteger(q) ? q.toLocaleStr
 const MOVES = { sale: 'Sold', return: 'Returned by customer', void: 'Sale voided', purchase: 'Received from supplier', adjust: 'Adjustment', count: 'Stock take', transfer_out: 'Sent to branch', transfer_in: 'Received from branch', opening: 'Opening stock', repack_in: 'Repacked in', repack_out: 'Repacked out', recipe: 'Used in recipe', supplier_return: 'Returned to supplier' };
 export const moveLabel = (k) => t(MOVES[k] || k);
 export const MOVE_TYPES = Object.keys(MOVES);
-const ACTIONS = {
-  'sale.create': 'Sale made', 'sale.void': 'Sale voided', 'sale.return': 'Items returned', 'discount.apply': 'Discount given', 'price.change': 'Price changed on a sale',
-  'drawer.open': 'Cash drawer opened (no sale)', 'cart.clear': 'Cart cleared', 'cart.remove_sent': 'Sent item removed', 'override.grant': 'Manager approval given', 'user.login': 'Signed in',
-  'user.login_failed': 'Wrong PIN entered', 'user.lock': 'Screen locked', 'shift.open': 'Shift opened', 'shift.close': 'Shift closed', 'cash.pay_in': 'Cash paid in', 'cash.pay_out': 'Cash paid out',
-  'cash.drop': 'Cash drop', 'stock.adjust': 'Stock adjusted', 'settings.change': 'Settings changed', 'settings.tax': 'Tax settings changed', 'business.update': 'Business details changed',
-  'product.create': 'Product added', 'product.update': 'Product edited', 'product.delete': 'Product deleted', 'customer.payment': 'Debt payment received', 'expense.create': 'Expense recorded',
-  'expense.delete': 'Expense deleted', 'backup.restore': 'Backup restored', 'staff.update': 'Staff changed',
-  'backup.download': 'Backup downloaded', 'branch.switch': 'Branch switched', 'business.create': 'Business created', 'category.delete': 'Category deleted', 'customer.create': 'Customer added', 'customer.delete': 'Customer deleted', 'expense.restore': 'Expense restored', 'export.all': 'All data exported', 'export.customers': 'Customers exported', 'export.products': 'Products exported', 'export.stock': 'Stock exported', 'labels.print': 'Labels printed', 'modifiers.create': 'Options added', 'order.bill': 'Bill printed', 'order.cancel': 'Order cancelled', 'order.merge': 'Tables merged', 'order.open': 'Order opened', 'order.send': 'Sent to the kitchen', 'order.status': 'Order status changed', 'order.transfer': 'Order moved to another table', 'order.void_item': 'Sent item removed (VOID)', 'po.create': 'Purchase order created', 'product.bulk_edit': 'Products edited together', 'product.clear_unused': 'Unused products removed', 'product.import': 'Products imported', 'purchase.receive': 'Goods received', 'purchase.return': 'Goods returned to supplier', 'quote.delete': 'Quote deleted', 'quote.invoiced': 'Quote turned into an invoice', 'receipt.reprint': 'Receipt reprinted', 'receipt.whatsapp': 'Receipt sent on WhatsApp', 'sale.hold': 'Sale put on hold', 'sale.hold_delete': 'Held sale deleted', 'setup.done': 'Setup finished', 'stock.count': 'Stock take applied', 'stock.count_cancel': 'Stock take cancelled', 'stock.count_start': 'Stock take started', 'stock.opening': 'Opening stock entered', 'stock.repack': 'Stock repacked', 'supplier.delete': 'Supplier deleted', 'supplier.payment': 'Supplier paid', 'table.delete': 'Table removed', 'transfer.cancel': 'Transfer cancelled', 'transfer.send': 'Stock sent to a branch', 'transfer.receive': 'Stock received from a branch', 'transfer.discrepancy': 'Transfer short or over'
-};
-export const actionLabel = (a) => t(ACTIONS[a] || a);
+
+export { actionLabel };
 const TONE = { 'sale.void': 'bad', 'sale.return': 'warn', 'price.change': 'warn', 'discount.apply': 'warn', 'drawer.open': 'warn', 'user.login_failed': 'bad', 'override.grant': 'navy', 'product.delete': 'bad', 'backup.restore': 'bad', 'shift.close': 'ok', 'expense.delete': 'bad' };
 const MONEYK = ['total', 'amount', 'from', 'to', 'variance', 'expected', 'float', 'counted'];
 const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/;

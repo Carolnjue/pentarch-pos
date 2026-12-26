@@ -1,13 +1,13 @@
 {
   "base": "http://127.0.0.1:8080",
-  "at": "2026-12-26T17:16:12.975Z",
-  "pushMs": 639,
+  "at": "2026-12-26T21:03:35.746Z",
+  "pushMs": 661,
   "pullMs": 61,
   "results": [
     {
       "name": "GET /public/config (anonymous) returns trial days and contact but no Pentarch price fields",
       "ok": true,
-      "ms": 60
+      "ms": 64
     },
     {
       "name": "POST /auth/register validates input (422 with field errors)",
@@ -17,27 +17,27 @@
     {
       "name": "POST /auth/register creates tenant A with 30-day trial, PP code, normalised phone",
       "ok": true,
-      "ms": 595
+      "ms": 607
     },
     {
       "name": "POST /auth/register rejects duplicate email (409)",
       "ok": true,
-      "ms": 29
+      "ms": 28
     },
     {
       "name": "POST /auth/login: wrong password 401, correct gives a second device",
       "ok": true,
-      "ms": 174
+      "ms": 194
     },
     {
       "name": "GET /public/config with a device token (billing panel) includes the prices",
       "ok": true,
-      "ms": 57
+      "ms": 59
     },
     {
       "name": "GET /licence requires a token and returns full shape",
       "ok": true,
-      "ms": 80
+      "ms": 76
     },
     {
       "name": "X-PPC-Token header works when Authorization is stripped by the host",
@@ -47,27 +47,27 @@
     {
       "name": "POST /sync/push 2,000 mixed records in 4 batches of 500",
       "ok": true,
-      "ms": 641
+      "ms": 665
     },
     {
       "name": "POST /sync/push rejects batches over 500 (413)",
       "ok": true,
-      "ms": 26
+      "ms": 28
     },
     {
       "name": "GET /sync/pull pages 2,000 records (limit 1000, has_more, next_seq)",
       "ok": true,
-      "ms": 100
+      "ms": 101
     },
     {
       "name": "LWW: newer update wins, older update is ignored (accepted + superseded)",
       "ok": true,
-      "ms": 141
+      "ms": 139
     },
     {
       "name": "Ledger idempotency: re-pushing 250 sales changes nothing; a newer version (void) is applied",
       "ok": true,
-      "ms": 866
+      "ms": 1007
     },
     {
       "name": "Invalid changes are rejected with reasons, valid ones in the same batch accepted",
@@ -77,47 +77,47 @@
     {
       "name": "Tenant isolation: B cannot see A, same record id stored separately",
       "ok": true,
-      "ms": 566
+      "ms": 441
     },
     {
       "name": "M-Pesa STK returns 501 when Daraja is not configured; unknown status 404",
       "ok": true,
-      "ms": 58
+      "ms": 54
     },
     {
       "name": "M-Pesa callback: wrong secret 403; valid callback for a licence request records payment",
       "ok": true,
-      "ms": 619
+      "ms": 639
     },
     {
       "name": "POST /backup stores a JSON snapshot",
       "ok": true,
-      "ms": 29
+      "ms": 27
     },
     {
       "name": "GET /me returns tenant + device",
       "ok": true,
-      "ms": 24
+      "ms": 25
     },
     {
       "name": "POST /auth/logout revokes only that device token",
       "ok": true,
-      "ms": 73
+      "ms": 74
     },
     {
       "name": "Agent sign-up → pending; terms required; duplicate email 409",
       "ok": true,
-      "ms": 140
+      "ms": 143
     },
     {
       "name": "Pending agent: login works, /me shows pending, leads endpoints 403",
       "ok": true,
-      "ms": 224
+      "ms": 228
     },
     {
       "name": "Admin approves agent in wp-admin (admin-post) → approval email",
       "ok": true,
-      "ms": 248
+      "ms": 283
     },
     {
       "name": "GET /public/config with an agent token (agent portal) includes the prices",
@@ -127,32 +127,32 @@
     {
       "name": "Agent leads push/pull with activities, LWW and phone duplicate check",
       "ok": true,
-      "ms": 192
+      "ms": 199
     },
     {
       "name": "Agent starts a 30-day trial for a lead → tenant with agent attribution + WhatsApp message",
       "ok": true,
-      "ms": 499
+      "ms": 516
     },
     {
       "name": "Agent books a demo for a lead → booking linked to agent + lead stage demo_booked",
       "ok": true,
-      "ms": 274
+      "ms": 279
     },
     {
       "name": "Admin records yearly subscription → paid_until +12 months, 20% commission (KES 2,400)",
       "ok": true,
-      "ms": 510
+      "ms": 484
     },
     {
       "name": "Admin records Complete Till package → KES 3,000 bonus; Counter Kit → KES 1,000; setup only → none",
       "ok": true,
-      "ms": 552
+      "ms": 548
     },
     {
       "name": "Admin approves then marks commissions paid with M-Pesa ref",
       "ok": true,
-      "ms": 501
+      "ms": 507
     },
     {
       "name": "Agent leaderboard (first names only) and resources",
@@ -162,42 +162,42 @@
     {
       "name": "Agent profile update (M-Pesa number, language) and logout",
       "ok": true,
-      "ms": 193
+      "ms": 198
     },
     {
       "name": "Demo booking: honeypot pretends success but stores nothing",
       "ok": true,
-      "ms": 516
+      "ms": 515
     },
     {
       "name": "Demo booking: validation, stored with ref, agent ref creates a lead for that agent",
       "ok": true,
-      "ms": 336
+      "ms": 328
     },
     {
       "name": "Licence lifecycle: trial → grace → expired → active (payment) → suspended",
       "ok": true,
-      "ms": 1522
+      "ms": 1342
     },
     {
       "name": "Admin resets owner password (old stops working)",
       "ok": true,
-      "ms": 329
+      "ms": 350
     },
     {
       "name": "Rate limits: demo booking (429 + Retry-After) and login brute force",
       "ok": true,
-      "ms": 1761
+      "ms": 1708
     },
     {
       "name": "CORS is same-origin only on the POS API",
       "ok": true,
-      "ms": 55
+      "ms": 52
     },
     {
       "name": "Static: /pos/ and /pos/agents/ served with correct types and cache headers",
       "ok": true,
-      "ms": 176
+      "ms": 173
     }
   ]
 }

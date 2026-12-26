@@ -12,7 +12,7 @@ import { esc, prettyPhone } from '../../lib/util.js';
 import { money, kes } from '../../lib/money.js';
 import { syncNow } from '../../sync/client.js';
 import * as S from '../../state.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 
 export const KIND_TYPE = { table: 'dine_in', takeaway: 'takeaway', delivery: 'delivery' };
 export const STEPS = {
@@ -302,11 +302,11 @@ export function ticketHtml(tk) {
   <div class="c b l">${esc(stationLabel(tk.station).toUpperCase())}${tk.round > 1 && !isVoid ? ' · ' + t('ROUND {n}', { n: tk.round }) : ''}</div>
   ${isVoid ? `<div class="void">*** VOID ***</div>` : ''}
   <div class="c big">${esc(where(tk))}</div>
-  <div class="c s">#${esc(tk.order_no || '')} · ${tm(tk.sent_at || tk.created_at)}${tk.waiter_name ? ' · ' + esc(firstName(tk.waiter_name)) : ''}${tk.guests ? ' · ' + t('{n} guests', { n: tk.guests }) : ''}</div>
+  <div class="c s">#${esc(tk.order_no || '')} · ${tm(tk.sent_at || tk.created_at)}${tk.waiter_name ? ' · ' + esc(firstName(tk.waiter_name)) : ''}${tk.guests ? ' · ' + tn(tk.guests, '{n} guest', '{n} guests', { n: tk.guests }) : ''}</div>
   <div class="hr2"></div>
   ${tk.lines.map((l) => `<div class="it${isVoid ? ' x' : ''}">${l.qty} × ${esc(l.name)}</div>${(l.modifiers || []).map((m) => `<div class="md">+ ${esc(m)}</div>`).join('')}${l.note ? `<div class="nt">${isVoid ? esc(t('Reason')) + ': ' : '! '}${esc(l.note)}</div>` : ''}`).join('')}
   <div class="hr2"></div>
-  <div class="c s">${isVoid ? esc(t('Stop — do not prepare these items')) : esc(t('{n} items', { n: tk.lines.reduce((s, l) => s + l.qty, 0) }))}</div>`;
+  <div class="c s">${isVoid ? esc(t('Stop — do not prepare these items')) : esc(tn(tk.lines.reduce((s, l) => s + l.qty, 0), '{n} item', '{n} items'))}</div>`;
   return doc(body, { paper: 80, title: `KOT ${tk.order_no || ''}`, css, fontSize: 15 });
 }
 export async function printTicket(tk) {
@@ -328,7 +328,7 @@ export function billHtml({ order, calc, shares = 0 }) {
   <div class="c s">${esc(prettyPhone(br.phone || b.phone || ''))}</div>
   <div class="hr"></div>
   <div class="c xl">${t('BILL')}</div>
-  <div class="c b">${esc(where(order))}${order.guests ? ' · ' + t('{n} guests', { n: order.guests }) : ''}</div>
+  <div class="c b">${esc(where(order))}${order.guests ? ' · ' + tn(order.guests, '{n} guest', '{n} guests', { n: order.guests }) : ''}</div>
   <div class="row s"><span>#${esc(order.no || '')}${order.waiter_name ? ' · ' + esc(firstName(order.waiter_name)) : ''}</span><span>${new Date().toLocaleString('en-KE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
   <div class="hr"></div>${lines}<div class="hr"></div>
   <div class="row"><span>${t('Subtotal')}</span><span>${kes(calc.subtotal)}</span></div>

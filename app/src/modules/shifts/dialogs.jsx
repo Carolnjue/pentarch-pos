@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { openModal, Modal, toast } from '../../ui/overlay.jsx';
 import { Btn, MoneyInput, Input, Icon, Textarea } from '../../ui/kit.jsx';
 import { money, kes } from '../../lib/money.js';
-import { openShift, cashMove, shiftSummary, closeShift, DENOMS } from '../../core/shifts.js';
+import { openShift, cashMove, shiftSummary, closeShift, DENOMS, isBlindCounter } from '../../core/shifts.js';
 import { shiftReportHtml } from '../../print/templates.js';
 import { previewPrint } from '../../ui/printpreview.jsx';
 import { requirePerm } from '../../auth/override.jsx';
@@ -64,7 +64,7 @@ function CashMove({ type, close }) {
 export async function xReport(shift = S.shift.value) {
   const sum = await shiftSummary(shift);
   const u = S.users.value.find((x) => x.id === shift.user_id);
-  return previewPrint(shiftReportHtml(sum, ctx(), { kind: shift.status === 'closed' ? 'Z' : 'X', userName: u?.name, denominations: shift.denominations }), { title: shift.status === 'closed' ? t('Z report') : t('X report'), paper: S.settings.value.receipt_width || 80 });
+  return previewPrint(shiftReportHtml(sum, ctx(), { kind: shift.status === 'closed' ? 'Z' : 'X', userName: u?.name, denominations: shift.denominations, blind: shift.status !== 'closed' && isBlindCounter(S.user.value) }), { title: shift.status === 'closed' ? t('Z report') : t('X report'), paper: S.settings.value.receipt_width || 80 });
 }
 const ctx = () => ({ business: S.business.value, branch: S.branch.value, settings: S.settings.value });
 
@@ -83,7 +83,7 @@ function CloseShift({ shift, close }) {
   const [sum, setSum] = useState(null);
   const [counts, setCounts] = useState({});
   const [notes, setNotes] = useState('');
-  const [blind, setBlind] = useState(!(S.user.value?.role === 'owner' || S.user.value?.role === 'manager'));
+  const [blind, setBlind] = useState(isBlindCounter(S.user.value));
   const [open, setOpen] = useState(null);
   useEffect(() => {
     shiftSummary(shift).then(setSum);
@@ -101,7 +101,7 @@ function CloseShift({ shift, close }) {
     if (!blind && sum && variance !== 0 && !notes.trim()) return toast.error(t('Write a note explaining the {d} difference before closing.', { d: money(Math.abs(variance)) }));
     if (open && (open.tabs.length || open.held.length)) {
       const { confirm } = await import('../../ui/overlay.jsx');
-      if (!(await confirm({ title: t('Close with open orders?'), message: t('{n} orders worth {a} are still open. They stay open and move to the next shift.', { n: open.tabs.length + open.held.length, a: money(open.total) }), ok: t('Close shift anyway') }))) return;
+      if (!(await confirm({ title: t('Close with open orders?'), message: tn(open.tabs.length + open.held.length, '{n} order worth {a} is still open. It stays open and moves to the next shift.', '{n} orders worth {a} are still open. They stay open and move to the next shift.', { n: open.tabs.length + open.held.length , a: money(open.total) }), ok: t('Close shift anyway') }))) return;
     }
     const r = await closeShift(shift, counted, Object.fromEntries(DENOMS.map((d) => [d, parseInt(counts[d]) || 0])), notes); toast(t('Shift closed')); close(r);
   };

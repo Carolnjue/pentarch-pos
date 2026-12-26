@@ -13,7 +13,7 @@ import { ulid } from '../../lib/ulid.js';
 import { CATEGORY_COLORS } from '../../presets/types.js';
 import { navigate } from '../../router.js';
 import * as S from '../../state.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 
 const FIELDS = [
   { key: 'name', label: 'Name', req: true, alias: ['name', 'product', 'item', 'description', 'product name', 'jina'] },
@@ -130,7 +130,7 @@ export default function Import() {
       )}
       {step === 2 && rows && (
         <div class="card">
-          <div class="card-h"><h3>{t('Match your columns')}</h3><span class="small mute">{t('{n} rows found', { n: rows.length - 1 })}</span></div>
+          <div class="card-h"><h3>{t('Match your columns')}</h3><span class="small mute">{tn(rows.length - 1, '{n} row found', '{n} rows found', { n: rows.length - 1 })}</span></div>
           <div class="card-b form-grid">
             {FIELDS.map((f) => (
               <div class="field"><label>{t(f.label)}{f.req && ' *'}</label>
@@ -160,7 +160,7 @@ export default function Import() {
             ]} />
           </div>
           <Switch checked={genBarcodes} onChange={setGen} label={t('Create barcodes for items without one')} sub={t('Internal EAN-13 codes you can print on labels')} />
-          <div class="row"><Btn onClick={() => setStep(2)}>{t('Back')}</Btn><span class="spacer" /><Btn variant="primary" icon="upload" disabled={!ok.length || busy} onClick={run}>{busy ? t('Importing…') : t('Import {n} products', { n: ok.length })}</Btn></div>
+          <div class="row"><Btn onClick={() => setStep(2)}>{t('Back')}</Btn><span class="spacer" /><Btn variant="primary" icon="upload" disabled={!ok.length || busy} onClick={run}>{busy ? t('Importing…') : tn(ok.length, 'Import {n} product', 'Import {n} products', { n: ok.length })}</Btn></div>
         </div>
       )}
       {step === 4 && result && (

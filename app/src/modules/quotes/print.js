@@ -4,7 +4,7 @@ import { esc, prettyPhone } from '../../lib/util.js';
 import { money, kes } from '../../lib/money.js';
 import { breakdownByCode } from '../../core/pricing.js';
 import * as S from '../../state.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 import { quoteCalc } from './logic.js';
 
 const d8 = (ms) => new Date(ms).toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -78,7 +78,7 @@ export function invoiceA4(sale, customer) {
   const dueDate = sale.due_date || sale.created_at + terms * 86400000;
   const calc = { lines: sale.lines, subtotal: sale.subtotal, discount: sale.discount, total: sale.total };
   const body = `${due <= 0 && sale.status !== 'void' ? `<div class="stamp">${t('PAID')}</div>` : ''}
-  ${head(title, [[t('Invoice no.'), sale.no], [t('Date'), d8(sale.created_at)], [t('Due date'), d8(dueDate)], [t('Terms'), terms ? t('{n} days', { n: terms }) : t('Due on receipt')], sale.quote_no && [t('Quote'), sale.quote_no], sale.lpo_no && [t('Your ref / LPO'), sale.lpo_no]])}
+  ${head(title, [[t('Invoice no.'), sale.no], [t('Date'), d8(sale.created_at)], [t('Due date'), d8(dueDate)], [t('Terms'), terms ? tn(terms, '{n} day', '{n} days', { n: terms }) : t('Due on receipt')], sale.quote_no && [t('Quote'), sale.quote_no], sale.lpo_no && [t('Your ref / LPO'), sale.lpo_no]])}
   <div class="parties">${party(t('Bill to'), customer, sale.customer_name)}</div>
   ${items(sale.lines)}${totals(calc, `${paid ? `<tr><td>${t('Paid')}</td><td class="r">${kes(paid)}</td></tr>` : ''}<tr class="due"><td>${t('Balance due')}</td><td class="r">${kes(Math.max(0, due))}</td></tr>`)}
   ${sale.receipt_note ? `<div class="notes">${esc(sale.receipt_note)}</div>` : ''}

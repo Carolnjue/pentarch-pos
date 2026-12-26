@@ -14,7 +14,7 @@ import { lastSuppliers, r3 } from '../../core/inventory.js';
 import { grnHtml } from '../../print/stockdocs.js';
 import { ProductAdder, QtyIn, useScan, resolveCode, fq, unitOf, ctxPrint, Done, userName, d8 } from '../inventory/common.jsx';
 import * as S from '../../state.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 
 const REASONS = ['Damaged', 'Expired', 'Wrong item', 'Too many delivered', 'Poor quality', 'Other'];
 
@@ -62,7 +62,7 @@ function ReturnNew({ query }) {
   const go = async () => {
     if (!sid) return toast.warn(t('Choose a supplier'));
     if (!reason) return toast.warn(t('Choose a reason'));
-    const ok = await confirm({ title: t('Return to {name}?', { name: sup.name }), message: t('{n} items worth {v} leave your stock. {name} owes you this as a credit.', { n: lines.length, v: money(total), name: sup.name }), ok: t('Yes, return') });
+    const ok = await confirm({ title: t('Return to {name}?', { name: sup.name }), message: tn(lines.length, '{n} item worth {v} leaves your stock. {name} owes you this as a credit.', '{n} items worth {v} leave your stock. {name} owes you this as a credit.', { n: lines.length, v: money(total), name: sup.name }), ok: t('Yes, return') });
     if (!ok) return;
     setBusy(true);
     try {

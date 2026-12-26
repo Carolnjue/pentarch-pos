@@ -12,7 +12,7 @@ import { Cloud, setCloudBase } from '../sync/api.js';
 import { applyChanges, startSync, syncNow } from '../sync/client.js';
 import { evaluateLicence } from './licence.js';
 import * as S from '../state.js';
-import { t } from '../i18n/index.js';
+import { t, tn } from '../i18n/index.js';
 
 export const welcomeIntent = { value: null }; // 'demo' when ?demo=1 without type
 const LS = {
@@ -425,7 +425,7 @@ export async function signIn(email, password, onProgress = () => {}) {
 /** Sign this device out of the cloud and remove local live data (only when nothing is waiting to sync, unless forced). */
 export async function signOutDevice({ force } = {}) {
   const pending = await db().outbox.count();
-  if (pending && !force) throw new Error(t('{n} changes have not synced yet.', { n: pending }));
+  if (pending && !force) throw new Error(tn(pending, '{n} change has not synced yet.', '{n} changes have not synced yet.', { n: pending }));
   try { await Cloud.logout(); } catch {}
   await deleteDb(DB_LIVE);
   LS.set('ppos.mode', null);

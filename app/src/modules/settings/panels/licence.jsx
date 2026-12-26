@@ -11,7 +11,7 @@ import { money } from '../../../lib/money.js';
 import { waLink } from '../../../lib/util.js';
 import { Panel } from './general.jsx';
 import * as S from '../../../state.js';
-import { t } from '../../../i18n/index.js';
+import { t, tn } from '../../../i18n/index.js';
 
 export const SUPPORT_WA = '254729455912';
 const fmtDate = (ms) => (ms ? new Date(ms).toLocaleDateString('en-KE', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
@@ -66,7 +66,7 @@ export default function LicencePanel() {
           <div class="grow" style={{ minWidth: '220px' }}>
             <div class="row gap-s wrap"><h2>{t('Pentarch POS')}{L?.plan ? ' — ' + L.plan : ''}</h2><Badge tone={tone}>{t(label)}</Badge></div>
             <p class="mute" style={{ margin: '6px 0 0' }}>
-              {lic.status === 'trial' && t('Your free trial ends in {n} days ({d}).', { n: Math.max(0, lic.days_left), d: fmtDate(lic.until) })}
+              {lic.status === 'trial' && tn(Math.max(0, lic.days_left), 'Your free trial ends in {n} day ({d}).', 'Your free trial ends in {n} days ({d}).', { d: fmtDate(lic.until) })}
               {lic.status === 'active' && t('Paid until {d}.', { d: fmtDate(lic.until) })}
               {lic.status === 'grace' && t('Payment overdue. Selling stops on {d} unless you pay.', { d: fmtDate(lic.grace_ends) })}
               {lic.status === 'expired' && t('Selling and purchasing are paused. Viewing, reports, export and backup still work.')}
@@ -101,7 +101,7 @@ export default function LicencePanel() {
         </div>
       </Panel>
 
-      <Panel title={t('Prices')} sub={extraBranches ? t('Your business has {n} branches.', { n: extraBranches + 1 }) : t('One branch with unlimited products, staff and devices.')}>
+      <Panel title={t('Prices')} sub={extraBranches ? tn(extraBranches + 1, 'Your business has {n} branch.', 'Your business has {n} branches.', { n: extraBranches + 1 }) : t('One branch with unlimited products, staff and devices.')}>
         <PriceCards P={P} extra={extraBranches} />
       </Panel>
     </div>
@@ -114,7 +114,7 @@ function PriceCards({ P, extra = 0 }) {
       <div class="price-card">
         <div class="small bold mute">{t('Monthly')}</div>
         <div class="amt mono">{money((P.monthly + extra * P.branch_monthly) * 100)}</div>
-        <div class="small mute">{t('per month')}{extra ? ' · ' + t('{n} extra branches included', { n: extra }) : ''}</div>
+        <div class="small mute">{t('per month')}{extra ? ' · ' + tn(extra, '{n} extra branch included', '{n} extra branches included', { n: extra }) : ''}</div>
       </div>
       <div class="price-card best">
         <Badge tone="ok">{t('2 months free')}</Badge>

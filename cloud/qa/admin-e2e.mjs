@@ -20,6 +20,8 @@ php('settings', JSON.stringify({ rate_booking: 1000, paybill: '247247', admin_em
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
 const page = await ctx.newPage();
+// One handler for every confirm() in wp-admin: one-shot handlers could pile up and both fire on the same dialog.
+page.on('dialog', (d) => d.accept().catch(() => {}));
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -101,11 +103,9 @@ await step('Business detail actions: extend trial, reset password, suspend/react
   await page.goto(`${BASE}/wp-admin/admin.php?page=ppc-businesses&id=${tenant.id}`);
   await page.click('button:has-text("Extend trial")');
   await page.waitForSelector('.ppc-flash--success');
-  page.once('dialog', (d) => d.accept());
   await page.click('button:has-text("Reset owner password")');
   await page.waitForSelector('.ppc-flash code.ppc-secret');
   await shot('admin-15-password-reset');
-  page.once('dialog', (d) => d.accept());
   await page.click('button:has-text("Suspend")');
   await page.waitForSelector('.ppc-badge--ink');
   await page.click('button:has-text("Reactivate")');
@@ -116,12 +116,12 @@ await step('Commissions: bulk approve then mark paid with M-Pesa ref', async () 
   await page.goto(`${BASE}/wp-admin/admin.php?page=ppc-commissions&agent=${agentWithData.id}`);
   await page.check('[data-check-all]');
   await page.selectOption('.ppc-bulkbar select', 'approved');
-  await page.click('.ppc-bulkbar button');
+  await Promise.all([page.waitForNavigation(), page.click('.ppc-bulkbar button')]); // the bulk bar posts and reloads
   await page.waitForSelector('.ppc-flash--success');
   await page.check('[data-check-all]');
   await page.selectOption('.ppc-bulkbar select', 'paid');
   await page.fill('.ppc-bulkbar input', 'tkz9ab12');
-  await page.click('.ppc-bulkbar button');
+  await Promise.all([page.waitForNavigation(), page.click('.ppc-bulkbar button')]); // wait for this reload: the first flash is still on screen
   await page.waitForSelector('.ppc-flash--success');
   const open = sqlVar(`SELECT COUNT(*) AS n FROM {p}commissions WHERE agent_id=${agentWithData.id} AND status IN ('pending','approved')`)[0].n * 1;
   assert.equal(open, 0);

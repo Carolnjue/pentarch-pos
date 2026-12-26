@@ -154,7 +154,7 @@ await step('transfer: send to the other branch, receive there with a shortage (l
   await page.getByRole('button', { name: /Receive for/ }).click();
   await page.getByLabel('Received quantity of ' + x1.name).fill('9');
   await shot(page, '68-transfer-receive');
-  await page.getByRole('button', { name: /Receive with 1 differences/ }).click(); await confirmYes('Yes, receive'); await sleep(400);
+  await page.getByRole('button', { name: /Receive with 1 difference$/ }).click(); await confirmYes('Yes, receive'); await sleep(400);
   const tr = (await idb(page, 'transfers')).sort((a, z) => z.created_at - a.created_at)[0];
   if (tr.status !== 'received' || !tr.discrepancy || tr.short !== 1 || (await level(x1.id, other.id)) !== o1 + 9) fail('receive ' + JSON.stringify({ s: tr.status, d: tr.discrepancy, short: tr.short }));
   const au = (await idb(page, 'audit')).filter((a) => a.action === 'transfer.discrepancy').length;

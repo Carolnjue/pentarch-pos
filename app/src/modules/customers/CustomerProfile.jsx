@@ -54,7 +54,7 @@ export default function CustomerProfile({ params }) {
         </>} />
       <div class="grid3 mb" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
         <Stat label={t('Balance owed')} value={<span class={acc.balance > 0 ? 'down' : ''}>{money(Math.max(0, acc.balance))}</span>} icon="credit">{c.credit_limit > 0 && <div class="small mute" style={{ marginTop: '4px' }}>{t('Limit {l}', { l: money(c.credit_limit) })}</div>}</Stat>
-        <Stat label={t('Total spent')} value={money(acc.spent)} icon="receipt"><div class="small mute" style={{ marginTop: '4px' }}>{t('{n} visits', { n: acc.sales.length })}</div></Stat>
+        <Stat label={t('Total spent')} value={money(acc.spent)} icon="receipt"><div class="small mute" style={{ marginTop: '4px' }}>{tn(acc.sales.length, '{n} visit', '{n} visits', { n: acc.sales.length })}</div></Stat>
         {S.settings.value.loyalty_enabled && <Stat label={t('Loyalty points')} value={c.loyalty_points || 0} icon="star"><div class="small mute" style={{ marginTop: '4px' }}>{t('Worth {v}', { v: money((c.loyalty_points || 0) * (S.settings.value.loyalty_point_value || 100)) })}</div></Stat>}
         <Stat label={t('Last visit')} value={acc.lastVisit ? new Date(acc.lastVisit).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' }) : '—'} icon="calendar" />
       </div>

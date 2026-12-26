@@ -69,6 +69,8 @@ export default function SellPage() {
   const [editQk, setEditQk] = useState(false);
   const setView = (v) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch {} };
   const searchRef = useRef();
+  // give the search box focus back — but never take it from a window the cashier has just opened (F9, F7, a PIN…)
+  const focusSearch = () => { if (!hasModal()) searchRef.current?.focus(); };
   const multRef = useRef(null); multRef.current = mult;
   const cat = catalog.value;
   const st = S.settings.value;
@@ -152,18 +154,18 @@ export default function SellPage() {
     if (st.sound_on_scan) beep('scan');
     setFlash(p.id + ':' + Date.now());
     setQ(''); setMult(null);
-    if (finePointer()) setTimeout(() => searchRef.current?.focus(), 0);
+    if (finePointer()) setTimeout(focusSearch, 0);
   }
   async function camera() {
     if (hasModal()) return;
     await openCameraScanner({ continuous: true, onCode: (code) => addRef.current.handleCode(code) });
-    if (finePointer()) searchRef.current?.focus();
+    if (finePointer()) focusSearch();
   }
   async function askMult() {
     const v = await promptText({ title: t('Quantity for the next item'), label: t('Quantity'), type: 'number', value: mult ? String(mult) : '', ok: t('Set'), hint: t('Then scan or tap the product. Shortcut: type 3* in the search box.') });
     const n = parseFloat(v);
     if (v != null) setMult(n > 0 ? n : null);
-    searchRef.current?.focus();
+    focusSearch();
   }
   async function savePages(pages) {
     const clean = pages.map((pg) => ({ id: pg.id, name: pg.name || '', ids: pg.ids }));
@@ -226,7 +228,7 @@ export default function SellPage() {
     if (!can('sell.use')) return toast.error(t('Your role cannot sell'));
     for (const x of sellExtensions()) if (x.beforePay && !(await x.beforePay())) return;
     const done = await openTender({ method });
-    if (done) { setCartOpen(false); setTimeout(() => searchRef.current?.focus(), 50); }
+    if (done) { setCartOpen(false); setTimeout(focusSearch, 50); }
   }
   async function hold() {
     if (!cart.value.lines.length) return recallHeld();
@@ -244,7 +246,7 @@ export default function SellPage() {
   async function clear() {
     if (!cart.value.lines.length) return;
     if (cart.value.lines.some((l) => l.sent_qty > 0)) return toast.warn(t('Some items were already sent to the kitchen. Remove them one by one or cancel the order.'));
-    if (await confirm({ title: t('Clear the cart?'), message: t('All {n} items will be removed.', { n: cart.value.lines.length }), danger: true, ok: t('Clear cart') })) {
+    if (await confirm({ title: t('Clear the cart?'), message: tn(cart.value.lines.length, 'The {n} item will be removed.', 'All {n} items will be removed.', { n: cart.value.lines.length }), danger: true, ok: t('Clear cart') })) {
       const snap = cart.value;
       if (cart.value.lines.length > 2 || calc.total > 500000) await audit('cart.clear', 'sales', null, { lines: cart.value.lines.length, total: calc.total });
       clearCart();
@@ -332,7 +334,8 @@ export default function SellPage() {
 
     };
     window.addEventListener('keydown', h);
-    setTimeout(() => { if (window.innerWidth > 720) searchRef.current?.focus(); }, 60);
+    // first focus on the search box — never while a window is open (a sync can re-mount this page under an open dialog)
+    setTimeout(() => { if (window.innerWidth > 720 && !hasModal()) searchRef.current?.focus(); }, 60);
     // Always-focused search on keyboard tills: whenever focus would fall to the page (a tile, a cart line, a closed dialog),
     // bring it back to the search box so the next keystroke or wedge scan lands there. Touch devices are left alone (no pop-up keyboard).
     const refocus = () => {
@@ -382,7 +385,7 @@ export default function SellPage() {
   const custBtn = (
     <button class={'cust-btn' + (c.customer ? ' has' : '')} onClick={chooseCustomer} aria-label={t('Customer')}>
       <Icon name={c.customer ? 'user' : 'user-plus'} size={18} />
-      <span class="grow ellipsis">{c.customer ? c.customer.name : t('Add customer')}<small>{c.customer ? prettyPhone(c.customer.phone) + (c.customer.loyalty_points ? ' · ' + t('{n} points', { n: c.customer.loyalty_points }) : '') : t('Walk-in customer')}</small></span>
+      <span class="grow ellipsis">{c.customer ? c.customer.name : t('Add customer')}<small>{c.customer ? prettyPhone(c.customer.phone) + (c.customer.loyalty_points ? ' · ' + tn(c.customer.loyalty_points, '{n} point', '{n} points', { n: c.customer.loyalty_points }) : '') : t('Walk-in customer')}</small></span>
       {c.customer ? <span role="button" tabIndex={0} class="btn ghost icon xs" aria-label={t('Remove customer')} onClick={(e) => { e.stopPropagation(); setCustomer(null); }}><Icon name="x" size={14} /></span> : <Kbd>F9</Kbd>}
     </button>
   );
@@ -542,7 +545,7 @@ export default function SellPage() {
               <h3>{t('Ready to sell')}</h3>
               <p>{t('Scan a barcode, search, or tap a product.')}</p>
               <div class="row wrap gap-s" style={{ justifyContent: 'center' }}>
-                {heldN > 0 && <Btn size="sm" icon="play" onClick={recallHeld}>{t('{n} held sales', { n: heldN })}</Btn>}
+                {heldN > 0 && <Btn size="sm" icon="play" onClick={recallHeld}>{tn(heldN, '{n} held sale', '{n} held sales', { n: heldN })}</Btn>}
                 <a class="btn sm ghost" href="#/sales"><Icon name="undo" size={16} />{t('Return items / find a receipt')}</a>
               </div>
             </div>

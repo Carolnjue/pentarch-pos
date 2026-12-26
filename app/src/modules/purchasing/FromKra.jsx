@@ -66,7 +66,7 @@ export default function FromKra() {
 
       <section class="card mb kra-sec" data-testid="kra-invoices">
         <div class="row wrap gap-s mb" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>{t('Supplier invoices')}</h3>
-          <Btn icon="refresh" disabled={!!busy} onClick={() => run('inv', async () => { const l = await fetchSupplierInvoices(); toast(t('{n} invoices from KRA', { n: l.filter((x) => x.state === 'new').length })); })}>{busy === 'inv' ? t('Checking KRA…') : t('Check KRA for invoices')}</Btn></div>
+          <Btn icon="refresh" disabled={!!busy} onClick={() => run('inv', async () => { const l = await fetchSupplierInvoices(); toast(tn(l.filter((x) => x.state === 'new').length, '{n} invoice from KRA', '{n} invoices from KRA', { n: l.filter((x) => x.state === 'new').length })); })}>{busy === 'inv' ? t('Checking KRA…') : t('Check KRA for invoices')}</Btn></div>
         {!invs?.length ? <p class="mute small">{t('No supplier invoices yet. Suppliers registered on eTIMS send their invoices to your PIN; check KRA to fetch them.')}</p> : invs.map((inv) => {
           const [tone, lab] = STATE[inv.state] || STATE.new;
           const missing = (inv.itemList || []).filter((l) => !map[inv.key + '|' + l.itemSeq]).length;
@@ -94,7 +94,7 @@ export default function FromKra() {
 
       <section class="card kra-sec" data-testid="kra-imports">
         <div class="row wrap gap-s mb" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>{t('Imported goods (customs)')}</h3>
-          <Btn icon="refresh" disabled={!!busy} onClick={() => run('imp', async () => { const l = await fetchImports(); toast(t('{n} import lines from KRA', { n: l.filter((x) => x.state === 'new').length })); })}>{busy === 'imp' ? t('Checking KRA…') : t('Check KRA for imports')}</Btn></div>
+          <Btn icon="refresh" disabled={!!busy} onClick={() => run('imp', async () => { const l = await fetchImports(); toast(tn(l.filter((x) => x.state === 'new').length, '{n} import line from KRA', '{n} import lines from KRA', { n: l.filter((x) => x.state === 'new').length })); })}>{busy === 'imp' ? t('Checking KRA…') : t('Check KRA for imports')}</Btn></div>
         {!imps?.length ? <p class="mute small">{t('No imports yet. Goods you import are declared at customs and appear here for you to approve into stock.')}</p> : imps.map((it) => {
           const [tone, lab] = STATE[it.state] || STATE.new;
           return (

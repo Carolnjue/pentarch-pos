@@ -88,14 +88,14 @@ function Receive({ query }) {
     if (!sid) out.push(t('Choose the supplier (or “No supplier”)'));
     for (const l of lines) {
       if (l.qty <= 0) out.push(t('{name}: quantity is zero', { name: l.p.name }));
-      if (l.p.track_serials && serialList(l).length !== Math.round(baseQty(l))) out.push(t('{name}: scan {n} serial / IMEI numbers', { name: l.p.name, n: Math.round(baseQty(l)) }));
+      if (l.p.track_serials && serialList(l).length !== Math.round(baseQty(l))) out.push(tn(Math.round(baseQty(l)), '{name}: scan {n} serial / IMEI number', '{name}: scan {n} serial / IMEI numbers', { name: l.p.name }));
       if (l.p.track_batches && !l.expiry) out.push(t('{name}: enter the expiry date', { name: l.p.name }));
     }
     return out;
   }, [lines, sid]);
   const save = async () => {
     if (problems.length) return toast.warn(problems[0]);
-    const ok = await confirm({ title: t('Receive this delivery?'), message: t('{n} items worth {v} will be added to stock{s}.', { n: lines.length, v: money(total), s: sup ? ' ' + t('from {name}', { name: sup.name }) : '' }) + (supId && total - paid > 0 ? ' ' + t('{v} will be added to what you owe {name}.', { v: money(total - paid), name: sup.name }) : ''), ok: t('Yes, receive') });
+    const ok = await confirm({ title: t('Receive this delivery?'), message: tn(lines.length, '{n} item worth {v} will be added to stock{s}.', '{n} items worth {v} will be added to stock{s}.', { n: lines.length , v: money(total), s: sup ? ' ' + t('from {name}', { name: sup.name }) : '' }) + (supId && total - paid > 0 ? ' ' + t('{v} will be added to what you owe {name}.', { v: money(total - paid), name: sup.name }) : ''), ok: t('Yes, receive') });
     if (!ok) return;
     setBusy(true);
     try {
@@ -117,7 +117,7 @@ function Receive({ query }) {
     const labelsHref = '/products/labels?ids=' + done.lines.map((l) => l.product_id).join(',') + '&qty=' + done.lines.map((l) => Math.max(1, Math.ceil(l.qty))).join(',') + '&exp=' + done.lines.map((l) => l.expiry || '').join(',');
     return (
       <div class="page" style={{ maxWidth: '820px' }}>
-        <Done title={t('Stock received')} text={t('{no} · {n} items · {v}', { no: done.no, n: done.lines.length, v: money(done.total) })}>
+        <Done title={t('Stock received')} text={tn(done.lines.length, '{no} · {n} item · {v}', '{no} · {n} items · {v}', { no: done.no, v: money(done.total) })}>
           {can('labels.print') && S.settings.value.inv_labels_after_receive !== false && <Btn variant="primary" icon="barcode" onClick={() => navigate(labelsHref)}>{t('Print price labels')}</Btn>}
           <Btn icon="print" onClick={() => previewPrint(grnHtml(done, sup, ctxPrint(), userName(done.user_id)), { title: done.no, paper: 'a4' })}>{t('Print delivery note')}</Btn>
           <Btn icon="eye" onClick={() => navigate('/purchasing/grn/' + done.id)}>{t('View delivery')}</Btn>
@@ -208,7 +208,7 @@ function Receive({ query }) {
           {paid > 0 && method === 'cash' && S.shift.value && <Switch checked={drawer} onChange={setDrawer} label={t('Paid from the cash drawer')} sub={t('Recorded as a pay-out in this shift')} />}
           {problems.length > 0 && lines.length > 0 && <div class="callout warn"><Icon name="alert" size={18} /><span>{problems[0]}{problems.length > 1 ? ' ' + t('(+{n} more)', { n: problems.length - 1 }) : ''}</span></div>}
           <Btn variant="primary" size="lg" icon="check" disabled={!lines.length || busy || !lic.canPurchase} onClick={save}>{t('Receive stock')}</Btn>
-          {sup && sup.terms_days > 0 && <p class="small mute" style={{ margin: 0 }}>{t('{name} gives you {n} days to pay.', { name: sup.name, n: sup.terms_days })}</p>}
+          {sup && sup.terms_days > 0 && <p class="small mute" style={{ margin: 0 }}>{tn(sup.terms_days, '{name} gives you {n} day to pay.', '{name} gives you {n} days to pay.', { name: sup.name })}</p>}
         </div>
       </div>
     </div>

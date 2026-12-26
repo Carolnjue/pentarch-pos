@@ -4,7 +4,7 @@ import { PageHeader, Btn, Icon, Badge, Empty, Stat } from '../../ui/kit.jsx';
 import { Table } from '../../ui/table.jsx';
 import { money, kes } from '../../lib/money.js';
 import { on } from '../../lib/bus.js';
-import { shiftSummary } from '../../core/shifts.js';
+import { shiftSummary, isBlindCounter } from '../../core/shifts.js';
 import { can } from '../../auth/permissions.js';
 import { openShiftDialog, cashMoveDialog, closeShiftDialog, xReport } from './dialogs.jsx';
 import { methodLabel, dt } from '../../print/templates.js';
@@ -22,6 +22,7 @@ export default function ShiftsPage() {
   };
   useEffect(() => { load(); return on('change', (e) => ['sales', 'shifts', 'cash_moves', 'returns', 'customer_payments'].includes(e) && load()); }, [sh?.id]);
   const users = S.users.value;
+  const blind = isBlindCounter(S.user.value);
   return (
     <div class="page">
       <PageHeader title={t('Cash & shifts')} sub={t('Open and close the till, record cash in and out, print X and Z reports.')}
@@ -36,14 +37,16 @@ export default function ShiftsPage() {
         <>
           <div class="grid3 mb" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
             <Stat label={t('Sales this shift')} value={money(sum.gross)} icon="receipt"><div class="small mute" style={{ marginTop: '4px' }}>{tn(sum.sales, '{n} sale', '{n} sales')}</div></Stat>
-            <Stat label={t('Expected cash in drawer')} value={money(sum.expected)} icon="cash" />
+            {blind
+              ? <Stat label={t('Cash in drawer')} value={t('Blind count')} icon="eye-off"><div class="small mute" style={{ marginTop: '4px' }}>{t('You see the expected cash after you close the shift.')}</div></Stat>
+              : <Stat label={t('Expected cash in drawer')} value={money(sum.expected)} icon="cash" />}
             <Stat label={t('M-Pesa')} value={money(sum.byMethod.mpesa || 0)} icon="phone" />
             <Stat label={t('Opened')} value={new Date(sh.opened_at).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' })} icon="clock"><div class="small mute" style={{ marginTop: '4px' }}>{users.find((u) => u.id === sh.user_id)?.name} · {t('float')} {kes(sh.opening_float)}</div></Stat>
           </div>
           <div class="grid2 mb" style={{ alignItems: 'start' }}>
             <div class="card">
               <div class="card-h"><h3>{t('Takings by method')}</h3></div>
-              {Object.entries(sum.byMethod).map(([m, v]) => <div class="list-item"><span class="grow">{methodLabel(m)}</span><b class="mono">{kes(v)}</b></div>)}
+              {Object.entries(sum.byMethod).map(([m, v]) => <div class="list-item"><span class="grow">{methodLabel(m)}</span><b class="mono">{blind && m === 'cash' ? <span class="mute">{t('Hidden')}</span> : kes(v)}</b></div>)}
               {!Object.keys(sum.byMethod).length && <div class="card-b mute">{t('No sales yet')}</div>}
             </div>
             <div class="card">

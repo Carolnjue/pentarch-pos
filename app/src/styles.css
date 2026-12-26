@@ -404,7 +404,11 @@ select.input { appearance: none; padding-right: 34px; background: var(--surface)
   .sell .cat-pick { display: inline-flex; }
   .sell .search .suf .kbd { display: none; } .sell .search .input { padding-right: 52px; }
   .fkeys { display: none; }
+  /* the search box never gets squeezed to nothing: below 240 px it takes a line of its own, the picker and view switch wrap under it */
+  .sell-bar { flex-wrap: wrap; }
+  .sell .search { flex: 1 0 240px; }
 }
+@media (max-width: 900px) and (min-width: 721px) { .sell { grid-template-columns: minmax(0, 1fr) 320px; } }
 
 /* Tender */
 .tender { display: grid; grid-template-columns: 260px 1fr; min-height: 520px; }
@@ -662,3 +666,19 @@ input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webki
 }
 .cat-label { min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
 .dash-card .card-h h3 a { display: inline-flex; align-items: center; min-height: 34px; }
+
+/* tablets (721–900 px): tables drop their secondary columns as on phones, so the rest are wide enough to read */
+@media (max-width: 900px) { .vt-hide-m { display: none !important; } }
+.btn.icon { min-width: 36px; }
+.vt-row > div .row.gap-s.ellipsis, .vt-row > div > .ellipsis { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+
+/* portrait tablets: the top bar keeps every control but shows icons only where words do not fit */
+@media (max-width: 1100px) and (min-width: 721px) {
+  header.top .title { flex: 0 1 auto; min-width: max-content; }
+  header.top .tchip:not(.shift-chip) .lab { display: none; }
+}
+@media (max-width: 900px) and (min-width: 721px) {
+  header.top .tchip .lab { display: none; }
+  .banner { flex-wrap: wrap; row-gap: 4px; } .banner .grow { flex: 1 1 100%; }
+  header.top .lock-btn .lab { display: none; } header.top .lock-btn { width: 40px; padding: 0; justify-content: center; }
+}

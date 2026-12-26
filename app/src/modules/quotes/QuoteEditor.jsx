@@ -161,7 +161,7 @@ export default function QuoteEditor({ params, query }) {
             ) : <Btn class="block" icon="user-plus" variant={invoiceMode ? 'navy' : ''} onClick={chooseCustomer} disabled={locked}>{t('Choose customer')}</Btn>}
             <div class="section-title">{t('Valid until')}</div>
             <div class="row wrap gap-s">
-              {[7, 14, 30].map((d) => <button class={'chip' + (q.valid_until === addDays(d, q.created_at || Date.now()) ? ' on' : '')} disabled={locked} onClick={() => upd({ valid_until: addDays(d, q.created_at || Date.now()) })}>{t('{n} days', { n: d })}</button>)}
+              {[7, 14, 30].map((d) => <button class={'chip' + (q.valid_until === addDays(d, q.created_at || Date.now()) ? ' on' : '')} disabled={locked} onClick={() => upd({ valid_until: addDays(d, q.created_at || Date.now()) })}>{tn(d, '{n} day', '{n} days', { n: d })}</button>)}
               <input class="input" type="date" style={{ width: '160px' }} value={q.valid_until || ''} disabled={locked} aria-label={t('Valid until')} onChange={(e) => upd({ valid_until: e.target.value })} />
             </div>
             <Input class="mt" label={t('Customer reference / LPO (optional)')} value={q.lpo_no || ''} onValue={(v) => upd({ lpo_no: v })} disabled={locked} />

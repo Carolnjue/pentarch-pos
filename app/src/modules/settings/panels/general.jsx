@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Btn, Input, Select, Switch, MoneyInput, Icon, Badge, Textarea, Seg } from '../../../ui/kit.jsx';
+import { Btn, Input, Select, Switch, MoneyInput, Icon, Badge, Textarea, Seg, SetRow } from '../../../ui/kit.jsx';
 import { toast, confirm } from '../../../ui/overlay.jsx';
 import { saveBusiness } from '../../../auth/session.js';
 import { can } from '../../../auth/permissions.js';
@@ -25,7 +25,7 @@ export function Panel({ title, sub, children, onSave, dirty = true, extra }) {
     </div>
   );
 }
-export const Row = ({ title, sub, children }) => <div class="set-row"><div class="d"><b>{title}</b>{sub && <small>{sub}</small>}</div>{children}</div>;
+export const Row = SetRow;
 function useSettings(keys) {
   const st = S.settings.value;
   const [f, setF] = useState(Object.fromEntries(keys.map((k) => [k, st[k]])));
@@ -165,7 +165,7 @@ export function PaymentsPanel() {
             {f.mpesa_type === 'till' ? <Input label={t('Till number')} value={f.mpesa_till} onValue={(v) => set({ mpesa_till: v.replace(/\D/g, '') })} inputClass="mono" />
               : <><Input label={t('Paybill number')} value={f.mpesa_paybill} onValue={(v) => set({ mpesa_paybill: v.replace(/\D/g, '') })} inputClass="mono" /><Input label={t('Account number to use')} value={f.mpesa_account} onValue={(v) => set({ mpesa_account: v })} hint={t('e.g. your shop name or “receipt number”')} /></>}
           </div>
-          <div class="set-row"><div class="d"><b>{t('Send STK push to the customer’s phone')}</b><small>{t('Needs internet and Daraja keys set up by Pentarch on your cloud account. Without it, cashiers type the M-Pesa code.')}</small></div><Switch checked={f.mpesa_stk} onChange={(v) => set({ mpesa_stk: v })} /></div>
+          <div class="set-row"><div class="d"><b>{t('Send STK push to the customer’s phone')}</b><small>{t('Needs internet and Daraja keys set up by Pentarch on your cloud account. Without it, cashiers type the M-Pesa code.')}</small></div><Switch aria-label={t('Send STK push to the customer’s phone')} checked={f.mpesa_stk} onChange={(v) => set({ mpesa_stk: v })} /></div>
         </div>
       )}
       <div class="field mt"><label>{t('Quick cash buttons (KES)')}</label><input class="input mono" value={(f.quick_cash || []).join(', ')} aria-label={t('Quick cash buttons')} onInput={(e) => set({ quick_cash: e.target.value.split(',').map((x) => parseInt(x)).filter((x) => x > 0) })} /></div>

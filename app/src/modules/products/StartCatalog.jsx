@@ -6,7 +6,7 @@ import { can } from '../../auth/permissions.js';
 import { typeById } from '../../presets/types.js';
 import { navigate } from '../../router.js';
 import * as S from '../../state.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 
 export function StartCatalog() {
   const [busy, setBusy] = useState(false);
@@ -26,7 +26,7 @@ export function StartCatalog() {
     try {
       const { addTemplateCatalogue } = await import('../../presets/seed.js');
       const n = await addTemplateCatalogue(S.business.value?.type || 'other');
-      toast(t('{n} products added. Change prices any time in Products.', { n }), { icon: 'check', ms: 5000 });
+      toast(tn(n, '{n} product added. Change prices any time in Products.', '{n} products added. Change prices any time in Products.'), { icon: 'check', ms: 5000 });
     } catch (e) { toast.error(e.message); } finally { setBusy(false); }
   };
   return (

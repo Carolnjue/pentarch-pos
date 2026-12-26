@@ -20,7 +20,7 @@ import { pickProduct } from './picker.jsx';
 import { quickCategory } from './Categories.jsx';
 import * as S from '../../state.js';
 import { syncQuickKeys } from '../sell/quickkeys.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 
 const UNITS = ['pc', 'kg', 'g', 'l', 'ml', 'm', 'box', 'pack', 'pair', 'dozen', 'bag', 'roll', 'ft', 'tin', 'bottle', 'plate', 'hour'];
 const TYPES = [['stock', 'Stock item'], ['weight', 'Sold by weight'], ['service', 'Service'], ['composite', 'Recipe / composite'], ['non_stock', 'Non-stock item']];
@@ -122,7 +122,7 @@ export default function ProductForm({ params, query }) {
   const bp = S.branches.value.length > 1 && mods.multi_branch;
   return (
     <div class="page">
-      <PageHeader back="#/products" title={isNew ? t('New product') : f.name} sub={!isNew && <span class="row gap-s">{f.sku && <span class="mono">{f.sku}</span>}{f.active === false && <Badge>{t('Inactive')}</Badge>}{f.has_variants && <Badge tone="navy">{t('{n} variants', { n: variants.length })}</Badge>}</span>}
+      <PageHeader back="#/products" title={isNew ? t('New product') : f.name} sub={!isNew && <span class="row gap-s">{f.sku && <span class="mono">{f.sku}</span>}{f.active === false && <Badge>{t('Inactive')}</Badge>}{f.has_variants && <Badge tone="navy">{tn(variants.length, '{n} variant', '{n} variants', { n: variants.length })}</Badge>}</span>}
         actions={editable && <>
           {!isNew && can('products.delete') && <Btn variant="danger" icon="trash" onClick={onDelete}>{t('Delete')}</Btn>}
           {!isNew && can('labels.print') && <Btn icon="barcode" onClick={() => navigate('/products/labels?ids=' + (f.has_variants ? variants.map((v) => v.id).join(',') : f.id))}>{t('Labels')}</Btn>}

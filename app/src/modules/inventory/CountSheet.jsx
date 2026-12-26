@@ -100,7 +100,7 @@ export default function CountSheet({ params }) {
       if (!approver) return;
     }
     const n = zeroUncounted ? total : v.counted;
-    if (!(await confirm({ title: t('Update stock?'), message: t('Stock will be set to what you counted for {n} items. {d} items have a difference.', { n, d: v.diffs }) + (zeroUncounted && total > nCounted ? ' ' + t('{n} items you did not count will be set to zero.', { n: total - nCounted }) : ''), ok: t('Yes, update stock') }))) return;
+    if (!(await confirm({ title: t('Update stock?'), message: tn(n, 'Stock will be set to what you counted for {n} item. {d} items have a difference.', 'Stock will be set to what you counted for {n} items. {d} items have a difference.', { n, d: v.diffs }) + (zeroUncounted && total > nCounted ? ' ' + tn(total - nCounted, '{n} item you did not count will be set to zero.', '{n} items you did not count will be set to zero.', { n: total - nCounted }) : ''), ok: t('Yes, update stock') }))) return;
     const fresh = await db().stock_counts.get(count.id);
     const res = await applyCount(fresh, { zeroUncounted, approver });
     setResult(res);

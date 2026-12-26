@@ -12,7 +12,7 @@ import { can } from '../../auth/permissions.js';
 import { audit } from '../../db/repo.js';
 import { editCustomer } from './edit.jsx';
 import * as S from '../../state.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 
 export default function CustomersPage({ query }) {
   const [list, setList] = useState(null);
@@ -45,7 +45,7 @@ export default function CustomersPage({ query }) {
       </>} />
       <div class="grid3 mb" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
         <Stat label={t('Customers')} value={list?.length ?? '—'} icon="users" />
-        <Stat label={t('Owed to you')} value={money(owed)} icon="credit"><a class="small" href="#/customers?filter=owing" onClick={() => setFilter('owing')}>{t('{n} debtors', { n: [...bal.values()].filter((v) => v > 0).length })}</a></Stat>
+        <Stat label={t('Owed to you')} value={money(owed)} icon="credit"><a class="small" href="#/customers?filter=owing" onClick={() => setFilter('owing')}>{tn([...bal.values()].filter((v) => v > 0).length, '{n} debtor', '{n} debtors', { n: [...bal.values()].filter((v) => v > 0).length })}</a></Stat>
         {S.settings.value.loyalty_enabled && <Stat label={t('Loyalty points out')} value={(list || []).reduce((s, c) => s + (c.loyalty_points || 0), 0)} icon="star" />}
       </div>
       <div class="row wrap mb" style={{ gap: '8px' }}>

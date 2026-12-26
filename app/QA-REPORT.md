@@ -1,5 +1,68 @@
 # Pentarch POS app — QA report
 
+## Seventh pass: three full trading days, blind cash count, plain errors (1.4.2, 26 Dec 2026)
+
+**What was run**
+- **New `qa/scripts/trading-day.mjs`:** a full day each for a Nairobi mini-mart, a pharmacy and a bar, run from a fresh trial with the template catalogue and nothing else set up beforehand.
+  - Setup: the owner adds a cashier and a supervisor and two credit customers, then receives a morning delivery of 24 lines through Purchases. Batches and expiry dates are entered where tracked.
+  - Selling: the cashier opens the shift with a KES 2,000 float and makes **300 sales** by scanner: 135 exact cash, 30 with change, 90 M-Pesa, 30 split and 15 on credit.
+  - Offline: 45 of the 300 sales are made offline. When the network returns the outbox empties, and the cloud sales count must equal the till's.
+  - Then: three returns, three voids (each needs the supervisor's PIN), receipts checked at 58 and 80 mm, an X report, a stock take by the supervisor, and a blind cash count and Z report at shift close.
+- **Results, 300 sales each:** all steps passed for all three shops. Every till step is timed, with a limit of 0.6 s at p95.
+
+| Shop | Open Pay p50/p95 | Complete cash p50/p95 | Complete credit p50/p95 | Back to a new sale p50/p95 | Close count |
+|---|---|---|---|---|---|
+| Mini-mart | 12 / 20 ms | 48 / 92 ms | 99 / 114 ms | 5 / 12 ms | KES 100 short, as entered |
+| Pharmacy | 16 / 29 ms | 91 / 114 ms | 107 / 137 ms | 5 / 13 ms | KES 100 short, as entered |
+| Bar | 17 / 27 ms | 56 / 107 ms | 99 / 114 ms | 5 / 14 ms | KES 100 short, as entered |
+
+  Scanning (keyboard-wedge emulation) took about 0.2 s an item. Whole sales took 0.5 s (cash) to 1.3 s (credit, which includes finding the customer).
+
+**Totals**
+- **`qa/scripts/run-all.sh`:** **301 steps passed, 0 failed, nothing skipped.** It ran with local WordPress on :8080, the :4174 preview and `OLD_DIST` set to the 1.2 build.
+  - Real cloud: `api-test` 39/39, `admin-e2e` 12/12 and public config 9/9.
+  - The database upgrade from 1.2 passed.
+- **Unit tests:** 62/62. **Kiswahili:** 3,114/3,114 strings, 0 missing.
+- **Polish audit:** 128 screens at 390, 768, 1024 and 1366 px, with 0 findings in English and 0 in Kiswahili.
+
+**Fixes**
+- **Blind count was not blind.** A cashier could read the expected cash on the Cash & shifts page and on the X report, even though the close dialog hid it.
+  - For cashiers and waiters, the page now shows "Cash in drawer: Blind count", and the cash line under Takings reads "Hidden".
+  - Their X report leaves out cash sales and expected cash, and says the count is blind.
+  - Owners and managers see everything as before. The Z report, printed after the close, is unchanged.
+- **F9 after a sale lost the typing.** The till moved focus back to the product search 50 ms after a sale, which pulled the cursor out of the customer search that F9 opens. Focus now returns only when no dialog is open.
+- **Settings switches had no name for screen readers** (37 of them read out as just "checkbox"). Each switch now takes its name from its settings row and is announced as a switch.
+- **Plain words for cloud errors.** People now see sentences such as "No connection to Pentarch Cloud. Your work is saved on this device…", "Pentarch Cloud took too long to answer…" and "Pentarch Cloud is having a problem right now…". Status codes and raw HTML error pages are never shown. A message from the cloud still wins when there is one.
+- **Activity log in words.** Every recorded action has a label in English and Kiswahili, and unknown codes are turned into words.
+- **Singular and plural.** About 70 places said "1 items", "1 days" or "Receive with 1 differences". They now use the proper singular.
+- **58 mm receipts.** The receipt number and the date are on separate lines, so the number no longer breaks in two.
+- **Tablets (768 and 1024 px).**
+  - The top bar no longer pushes the page 12 px wider than the screen: chip labels hide and Lock becomes an icon.
+  - The Sell search keeps at least 240 px instead of shrinking to 53 px.
+  - Tables switch to cards below 900 px, and long Kiswahili banners wrap.
+- **Copy.** "Download full backup (JSON)" is now "Download full backup file".
+
+**New tests**
+- Unit tests:
+  - `copy.test.mjs` (5): plurals after a count, British spelling, no jargon, plain cloud errors, every action named and translated.
+  - `receipt-layout.test.mjs` (1).
+  - `blind-count.test.mjs` (3).
+- `qa/scripts/rough-edges.mjs` (6 browser checks):
+  - F9 after a sale;
+  - activity log in words;
+  - portrait tablet Sell search;
+  - "Receive with 1 difference";
+  - every settings switch has a name;
+  - the cashier's shifts page and X report are blind.
+- `polish-audit.mjs` now also covers 768×1024 and 1024×768 (128 screens), and measures placeholder room from the border box.
+- `run-all.sh` runs `rough-edges` and the 300-sale trading day.
+
+**Test setup fixes (no product change)**
+- `run-all.sh` clears the test site's rate-limit table before each real-WordPress script. The limits use fixed hourly windows, so the fifth sign-up from one address could trip them or not depending on the clock.
+- `admin-e2e.mjs`:
+  - It uses one dialog handler. Two one-shot handlers could both fire on the same confirm.
+  - It waits for each bulk-action reload. The second "paid" action used to be checked while the first action's banner was still on screen, so it failed whenever the database already held data.
+
 ## Sixth pass: the skipped tests now run (26 Dec 2026, no product change)
 
 - **Local WordPress for the real-cloud tests:** `cloud/qa/wp-env/setup.sh` runs WordPress 7.2 with the SQLite drop-in on PHP 8.3's built-in server, with the plugin copied from this repo and active on :8080. MariaDB is not available in this sandbox, so it uses SQLite.

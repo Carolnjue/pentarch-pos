@@ -91,7 +91,7 @@ export async function receiptHtml(sale, ctx, { paper } = {}) {
   <div class="hr"></div>
   <div class="c b">${title}${ctx.copy ? ' — ' + t('COPY') : ''}</div>
   ${mk.top}
-  <div class="row s"><span>${t('Receipt')}: <b>${esc(sale.no)}</b></span><span>${dt(sale.created_at)}</span></div>
+  ${w === 58 ? `<div class="s">${t('Receipt')}: <b>${esc(sale.no)}</b></div><div class="s">${dt(sale.created_at)}</div>` /* 58 mm: one item per line, never a split receipt number */ : `<div class="row s"><span>${t('Receipt')}: <b>${esc(sale.no)}</b></span><span>${dt(sale.created_at)}</span></div>`}
   ${st.receipt_show_cashier && ctx.cashier ? `<div class="s">${t('Served by')}: ${esc(ctx.cashier)}</div>` : ''}
   ${ctx.customer ? `<div class="s">${t('Customer')}: ${esc(ctx.customer.name)}${ctx.customer.phone ? ' · ' + esc(prettyPhone(ctx.customer.phone)) : ''}${ctx.customer.kra_pin ? ' · PIN ' + esc(ctx.customer.kra_pin) : ''}</div>` : ''}
   <div class="hr"></div>
@@ -202,7 +202,7 @@ export function etimsDailyHtml(rep, ctx) {
 }
 
 /** X (mid-shift) or Z (closing) report. */
-export function shiftReportHtml(sum, ctx, { kind = 'X', userName, denominations } = {}) {
+export function shiftReportHtml(sum, ctx, { kind = 'X', userName, denominations, blind = false } = {}) {
   const st = ctx.settings;
   const s = sum.shift;
   const r = (k, v, b) => `<div class="row${b ? ' b' : ''}"><span>${k}</span><span>${v}</span></div>`;
@@ -212,13 +212,13 @@ export function shiftReportHtml(sum, ctx, { kind = 'X', userName, denominations 
   <div class="hr"></div>${r(t('Sales'), sum.sales)}${r(t('Gross sales'), kes(sum.gross), 1)}${r(t('Discounts'), kes(sum.discount))}${r(t('VAT included'), kes(sum.tax))}
   ${r(t('Voided sales'), sum.voids + ' · ' + kes(sum.voidTotal))}${r(t('Returns / refunds'), sum.returns + ' · ' + kes(sum.refundTotal))}
   <div class="hr"></div><div class="b">${t('Takings by method')}</div>
-  ${Object.entries(sum.byMethod).map(([m, v]) => r(esc(methodLabel(m)), kes(v))).join('') || r(t('No sales'), '—')}
+  ${Object.entries(sum.byMethod).filter(([m]) => !(blind && m === 'cash')).map(([m, v]) => r(esc(methodLabel(m)), kes(v))).join('') || (blind ? '' : r(t('No sales'), '—'))}
   ${Object.keys(sum.debtPayments).length ? '<div class="b" style="margin-top:4px">' + t('Debt payments received') + '</div>' + Object.entries(sum.debtPayments).map(([m, v]) => r(esc(methodLabel(m)), kes(v))).join('') : ''}
   <div class="hr"></div><div class="b">${t('Cash drawer')}</div>
-  ${r(t('Opening float'), kes(s.opening_float))}${r(t('Cash sales'), kes(sum.byMethod.cash || 0))}${r(t('Cash refunds'), '-' + kes(sum.refunds.cash || 0))}
+  ${r(t('Opening float'), kes(s.opening_float))}${blind ? `<div class="s">${t('Cash totals stay hidden until the shift is closed, so the cash count is blind.')}</div>` : `${r(t('Cash sales'), kes(sum.byMethod.cash || 0))}${r(t('Cash refunds'), '-' + kes(sum.refunds.cash || 0))}
   ${r(t('Pay in'), kes(sum.cashMoves.pay_in || 0))}${r(t('Pay out'), '-' + kes(sum.cashMoves.pay_out || 0))}${r(t('Cash drops'), '-' + kes(sum.cashMoves.drop || 0))}
   ${sum.expensesCash ? r(t('Expenses from drawer'), '-' + kes(sum.expensesCash)) : ''}
-  ${r(t('Expected cash'), kes(sum.expected), 1)}
+  ${r(t('Expected cash'), kes(sum.expected), 1)}`}
   ${kind === 'Z' ? r(t('Counted cash'), kes(s.counted_cash), 1) + r(t('Variance'), (s.variance > 0 ? '+' : '') + kes(s.variance), 1) : ''}
   ${denominations ? '<div class="hr"></div><div class="b">' + t('Count') + '</div>' + Object.entries(denominations).filter(([, n]) => n).map(([d, n]) => r(`${n} x ${kes(+d)}`, kes(n * d))).join('') : ''}
   ${s.notes ? `<div class="hr"></div><div class="s">${esc(s.notes)}</div>` : ''}

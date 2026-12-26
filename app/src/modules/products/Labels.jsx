@@ -40,7 +40,7 @@ export default function Labels({ query }) {
   return (
     <div class="page wide" style={{ maxWidth: '1400px' }}>
       <PageHeader back="#/products" title={t('Print barcode labels')} sub={t('Scan items or add them, set how many labels, then print.')}
-        actions={<><Btn icon="plus" onClick={async () => { const p = await pickProduct(); if (p) add(p); }}>{t('Add product')}</Btn><Btn variant="primary" icon="print" disabled={!count} onClick={print}>{t('Print {n} labels', { n: count })}</Btn></>} />
+        actions={<><Btn icon="plus" onClick={async () => { const p = await pickProduct(); if (p) add(p); }}>{t('Add product')}</Btn><Btn variant="primary" icon="print" disabled={!count} onClick={print}>{tn(count, 'Print {n} label', 'Print {n} labels', { n: count })}</Btn></>} />
       <div class="split-even">
         <div class="col gap-l">
           <div class="card pad">

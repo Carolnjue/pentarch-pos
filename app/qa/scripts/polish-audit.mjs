@@ -9,7 +9,7 @@
 import { chromium, BASE, sleep } from './lib.mjs';
 const OUTD = process.env.OUTD || '/home/claude/out/pos/';
 const AGENTS = process.env.AGENTS || 'http://localhost:4175/pos/agents/';
-const VIEWS = { phone: { width: 390, height: 844 }, laptop: { width: 1366, height: 768 } };
+const VIEWS = { phone: { width: 390, height: 844 }, tablet: { width: 768, height: 1024 }, tabletL: { width: 1024, height: 768 }, laptop: { width: 1366, height: 768 } };
 const TILL = ['#/home', '#/sell', '#/sales', '#/products', '#/inventory', '#/purchasing', '#/purchasing/receive', '#/customers', '#/shifts', '#/expenses', '#/reports', '#/reports/sales', '#/reports/vat', '#/settings', '#/settings/business', '#/settings/printing', '#/settings/staff', '#/settings/licence', '#/help'];
 const AG_IN = ['#/', '#/leads', '#/leads/new', '#/commissions', '#/resources', '#/profile', '#/more'];
 
@@ -43,7 +43,8 @@ function audit() {
   for (const el of document.querySelectorAll('input[placeholder], textarea[placeholder]')) {
     if (!vis(el) || el.value) continue;
     const s = getComputedStyle(el); cv.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-    const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    // the input's own box (clientWidth on a search input leaves out Chrome's hidden decoration area, so use the border box)
+    const room = el.getBoundingClientRect().width - parseFloat(s.borderLeftWidth) - parseFloat(s.borderRightWidth) - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     if (cv.measureText(el.placeholder).width > room + 1) cut.push({ sig: sig(el) + '::placeholder', text: el.placeholder.slice(0, 50), sw: Math.round(cv.measureText(el.placeholder).width), cw: Math.round(room) });
   }
   const wide = document.documentElement.scrollWidth > innerWidth + 1 ? document.documentElement.scrollWidth : 0;
@@ -53,7 +54,7 @@ function audit() {
 const b = await chromium.launch();
 const all = [];
 async function run(name, view, page, url, prep) {
-  await page.goto(url); if (prep) await prep(); await sleep(900);
+  await page.goto(url); if (prep) await prep(); await sleep(900); await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
   const r = await page.evaluate(audit);
   all.push({ name, view, url, ...r });
   const bad = r.small.length + r.cut.length + (r.wide ? 1 : 0);
@@ -70,7 +71,7 @@ const agentApi = async (route) => {
   return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(J[p] ?? {}) });
 };
 
-for (const [view, vp] of Object.entries(VIEWS)) {
+for (const [view, vp] of Object.entries(VIEWS).filter(([v]) => !process.env.AUDIT_VIEWS || process.env.AUDIT_VIEWS.split(',').includes(v))) {
   const ctx = await b.newContext({ viewport: vp });
   await ctx.addInitScript((sw) => { try { localStorage.setItem('ppos.tour.sell', 'done'); localStorage.setItem('ppos.tour', 'done'); if (sw) localStorage.setItem('ppos.lang', 'sw'); } catch {} }, process.env.LANG_UI === 'sw');
   const page = await ctx.newPage();
@@ -111,5 +112,5 @@ for (const r of all) for (const k of ['small', 'cut']) for (const x of r[k] || [
 for (const r of all) if (r.wide) { console.log(`WIDE ${r.view} ${r.name}: ${r.wide}px`); total++; }
 for (const [k, e] of [...bySig].sort((a, z) => z[1].n - a[1].n)) console.log(`${k} ×${e.n} [${[...e.pages].slice(0, 4).join(', ')}] e.g. ${JSON.stringify(e.ex)}`);
 console.log(`\npolish-audit: ${all.length} screens, ${total} findings`);
-console.log(total ? `✘ polish audit${process.env.LANG_UI === 'sw' ? ' (Kiswahili)' : ''}: ${total} findings` : `✔ polish audit${process.env.LANG_UI === 'sw' ? ' (Kiswahili)' : ''}: ${all.length} screens at 390 and 1366 px, tap targets ≥ 34 px, nothing cut off`);
+console.log(total ? `✘ polish audit${process.env.LANG_UI === 'sw' ? ' (Kiswahili)' : ''}: ${total} findings` : `✔ polish audit${process.env.LANG_UI === 'sw' ? ' (Kiswahili)' : ''}: ${all.length} screens at 390, 768, 1024 and 1366 px, tap targets ≥ 34 px, nothing cut off`);
 process.exit(process.env.STRICT === '0' ? 0 : total ? 1 : 0);

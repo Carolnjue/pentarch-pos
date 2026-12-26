@@ -9,7 +9,7 @@ import { parseMoney, money } from '../../../lib/money.js';
 import { pickProduct } from '../../products/picker.jsx';
 import { promos } from '../../sell/cart.js';
 import { Panel } from './general.jsx';
-import { t } from '../../../i18n/index.js';
+import { t, tn } from '../../../i18n/index.js';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export default function PromotionsPanel() {
@@ -24,7 +24,7 @@ export default function PromotionsPanel() {
         return (
           <div class="list-item click" onClick={async () => { if (await editPromo(p)) load(); }}>
             <span class="ico-bub" style={{ background: live ? 'var(--teal-50)' : 'var(--paper-2)', color: live ? 'var(--teal-d)' : 'var(--mute)' }}><Icon name="gift" size={18} /></span>
-            <div class="grow"><b>{p.name}</b><div class="small mute">{p.type === 'pct' ? p.value + '% ' + t('off') : p.type === 'amount' ? money(p.value) + ' ' + t('off') : t('Price {p}', { p: money(p.value) })} · {t('{n} products, {c} categories', { n: p.product_ids?.length || 0, c: p.category_ids?.length || 0 })}{p.start || p.end ? ` · ${p.start || '…'} → ${p.end || '…'}` : ''}{p.hours ? ' · ' + p.hours : ''}</div></div>
+            <div class="grow"><b>{p.name}</b><div class="small mute">{p.type === 'pct' ? p.value + '% ' + t('off') : p.type === 'amount' ? money(p.value) + ' ' + t('off') : t('Price {p}', { p: money(p.value) })} · {tn(p.product_ids?.length || 0, '{n} product, {c} categories', '{n} products, {c} categories', { n: p.product_ids?.length || 0, c: p.category_ids?.length || 0 })}{p.start || p.end ? ` · ${p.start || '…'} → ${p.end || '…'}` : ''}{p.hours ? ' · ' + p.hours : ''}</div></div>
             <Badge tone={live ? 'ok' : ''}>{live ? t('Running') : t('Not running')}</Badge>
           </div>
         );

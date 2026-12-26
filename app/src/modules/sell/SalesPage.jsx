@@ -14,6 +14,7 @@ import { can } from '../../auth/permissions.js';
 import { requirePerm } from '../../auth/override.jsx';
 import { voidSale } from '../../core/sales.js';
 import { audit } from '../../db/repo.js';
+import { actionLabel } from '../../lib/actions.js';
 import { methodLabel, dt, receiptHtml } from '../../print/templates.js';
 import { receiptCtx, printReceipt, previewReceipt, whatsappReceipt, smsReceipt, previewInvoice } from './receipt.js';
 import { openReturn } from './ReturnDialog.jsx';
@@ -158,7 +159,7 @@ export function SaleDetail({ params }) {
           {trail.length > 0 && can('audit.view') && (
             <div class="card">
               <div class="card-h"><h3>{t('Activity log')}</h3><Icon name="shield" size={18} /></div>
-              {trail.map((a) => <div class="list-item small"><span class="mono mute" style={{ width: '120px' }}>{new Date(a.at).toLocaleString('en-KE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><b class="grow">{a.action}</b><span class="mute">{users.find((u) => u.id === a.user_id)?.name}</span></div>)}
+              {trail.map((a) => <div class="list-item small"><span class="mono mute" style={{ width: '120px' }}>{new Date(a.at).toLocaleString('en-KE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><b class="grow">{actionLabel(a.action)}</b><span class="mute">{users.find((u) => u.id === a.user_id)?.name}</span></div>)}
             </div>
           )}
         </div>

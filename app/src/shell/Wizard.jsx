@@ -14,7 +14,7 @@ import { catalog } from '../db/catalog.js';
 import { editUser } from '../modules/settings/panels/staff.jsx';
 import { COUNTIES } from '../modules/settings/panels/general.jsx';
 import { ROLE_LABELS } from '../auth/permissions.js';
-import { t } from '../i18n/index.js';
+import { t, tn } from '../i18n/index.js';
 
 const STEPS = ['Business', 'Tax & KRA', 'Branch', 'Receipt & M-Pesa', 'Payments', 'Staff', 'Products', 'Printer', 'Done'];
 
@@ -85,8 +85,8 @@ export default function Wizard() {
             <h1 class="mb">{t('KRA PIN & VAT')}</h1>
             <div class="form-grid mb"><Input label={t('KRA PIN')} value={f.kra_pin} onValue={(v) => set({ kra_pin: v.toUpperCase() })} inputClass="mono" placeholder="P051234567K" hint={t('Printed on receipts and invoices')} /></div>
             <div class="card pad">
-              <div class="set-row"><div class="d"><b>{t('VAT registered')}</b><small>{t('Most small shops are not. You can change this later.')}</small></div><Switch checked={f.vat_registered} onChange={(v) => set({ vat_registered: v })} /></div>
-              {f.vat_registered && <div class="set-row"><div class="d"><b>{t('Prices include VAT')}</b></div><Switch checked={f.vat_inclusive} onChange={(v) => set({ vat_inclusive: v })} /></div>}
+              <div class="set-row"><div class="d"><b>{t('VAT registered')}</b><small>{t('Most small shops are not. You can change this later.')}</small></div><Switch aria-label={t('VAT registered')} checked={f.vat_registered} onChange={(v) => set({ vat_registered: v })} /></div>
+              {f.vat_registered && <div class="set-row"><div class="d"><b>{t('Prices include VAT')}</b></div><Switch aria-label={t('Prices include VAT')} checked={f.vat_inclusive} onChange={(v) => set({ vat_inclusive: v })} /></div>}
             </div>
           </>}
           {i === 2 && <>
@@ -106,8 +106,8 @@ export default function Wizard() {
           {i === 4 && <>
             <h1 class="mb">{t('How customers pay')}</h1>
             <div class="card pad">
-              <div class="set-row"><div class="d"><b>{t('Cash')}</b></div><Switch checked disabled /></div>
-              {[['pay_mpesa', 'M-Pesa'], ['pay_card', 'Card (PDQ)'], ['pay_bank', 'Bank transfer'], ['pay_credit', 'Credit (on account)'], ['pay_points', 'Loyalty points']].map(([k, l]) => <div class="set-row"><div class="d"><b>{t(l)}</b></div><Switch checked={f[k]} onChange={(v) => set({ [k]: v })} /></div>)}
+              <div class="set-row"><div class="d"><b>{t('Cash')}</b></div><Switch aria-label={t('Cash')} checked disabled /></div>
+              {[['pay_mpesa', 'M-Pesa'], ['pay_card', 'Card (PDQ)'], ['pay_bank', 'Bank transfer'], ['pay_credit', 'Credit (on account)'], ['pay_points', 'Loyalty points']].map(([k, l]) => <div class="set-row"><div class="d"><b>{t(l)}</b></div><Switch aria-label={t(l)} checked={f[k]} onChange={(v) => set({ [k]: v })} /></div>)}
             </div>
           </>}
           {i === 5 && <>
@@ -118,9 +118,9 @@ export default function Wizard() {
           </>}
           {i === 6 && <>
             <h1 class="mb">{t('Your products')}</h1>
-            <p class="mute">{t('{n} products so far. Choose how to start — you can mix all of them.', { n: products })}</p>
+            <p class="mute">{tn(products, '{n} product so far. Choose how to start — you can mix all of them.', '{n} products so far. Choose how to start — you can mix all of them.', { n: products })}</p>
             <div class="grid2">
-              <button class="type-tile" onClick={async () => { const n = await addTemplateCatalogue(b.type); toast(t('{n} products added', { n })); }}><span class="ti" style={{ background: tp.color }}><Icon name="layers" /></span><span><b>{t('Use the template catalogue')}</b><small>{t('Typical {type} products with prices — edit later', { type: t(tp.label).toLowerCase() })}</small></span></button>
+              <button class="type-tile" onClick={async () => { const n = await addTemplateCatalogue(b.type); toast(tn(n, '{n} product added', '{n} products added')); }}><span class="ti" style={{ background: tp.color }}><Icon name="layers" /></span><span><b>{t('Use the template catalogue')}</b><small>{t('Typical {type} products with prices — edit later', { type: t(tp.label).toLowerCase() })}</small></span></button>
               <a class="type-tile" href="#/products/import" onClick={() => finishSetup().then(() => (location.hash = '#/products/import'))} style={{ textDecoration: 'none' }}><span class="ti" style={{ background: 'var(--navy)' }}><Icon name="upload" /></span><span><b>{t('Import from Excel / CSV')}</b><small>{t('Bring your existing list')}</small></span></a>
               <button class="type-tile" onClick={() => finishSetup().then(() => (location.hash = '#/products/new'))}><span class="ti" style={{ background: 'var(--teal-d)' }}><Icon name="plus" /></span><span><b>{t('Add products one by one')}</b><small>{t('Scan the barcode to fill it in')}</small></span></button>
               <button class="type-tile" onClick={() => finishSetup().then(() => (location.hash = '#/sell'))}><span class="ti" style={{ background: 'var(--coral-d)' }}><Icon name="scan" /></span><span><b>{t('Scan to add while selling')}</b><small>{t('Unknown barcodes offer “Add product”')}</small></span></button>

@@ -1,5 +1,6 @@
 // Small UI primitives.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { createContext } from 'preact';
+import { useContext, useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
 import { t } from '../i18n/index.js';
 import { money, parseMoney } from '../lib/money.js';
@@ -75,10 +76,17 @@ export function MoneyInput({ label, hint, error, value, onValue, class: c, big, 
   );
 }
 
-export function Switch({ checked, onChange, label, sub, disabled }) {
+/** A settings row shares the id of its title so a switch or input inside it has a name for screen readers. */
+export const RowLabel = createContext(null);
+export function SetRow({ title, sub, children }) {
+  const id = useId();
+  return <div class="set-row"><div class="d"><b id={id}>{title}</b>{sub && <small>{sub}</small>}</div><RowLabel.Provider value={id}>{children}</RowLabel.Provider></div>;
+}
+export function Switch({ checked, onChange, label, sub, disabled, 'aria-label': aria }) {
+  const rowLabel = useContext(RowLabel);
   return (
     <label class="switch" style={{ opacity: disabled ? 0.5 : 1 }}>
-      <input type="checkbox" checked={!!checked} disabled={disabled} onChange={(e) => onChange?.(e.target.checked)} />
+      <input type="checkbox" role="switch" checked={!!checked} disabled={disabled} aria-label={label ? undefined : aria} aria-labelledby={!label && !aria && rowLabel ? rowLabel : undefined} onChange={(e) => onChange?.(e.target.checked)} />
       <span class="track" />
       {label && <span><b style={{ fontWeight: 600 }}>{label}</b>{sub && <small class="mute" style={{ display: 'block', fontSize: '13px' }}>{sub}</small>}</span>}
     </label>

@@ -13,7 +13,7 @@ import { can } from '../../auth/permissions.js';
 import { StockTabs, ActTile, BranchSelect, useBranchLevels, useScan, resolveCode, fq, unitOf, multiBranch, branchName } from './common.jsx';
 import { adjustDialog } from './AdjustDialog.jsx';
 import * as S from '../../state.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 
 const FILTERS = [['all', 'All items'], ['in', 'In stock'], ['low', 'Low stock'], ['out', 'Out of stock'], ['neg', 'Below zero'], ['expiring', 'Expiring soon']];
 
@@ -82,7 +82,7 @@ export default function StockPage({ query }) {
         {can('inventory.adjust') && <ActTile icon="sliders" tone="sun" title={t('Adjust stock')} sub={t('Damaged, expired, lost or found')} onClick={() => adjustDialog()} />}
         {(multiBranch() || mods.multi_branch) && can('inventory.transfer') && <ActTile icon="refresh" title={t('Move stock')} sub={t('Send and receive between branches')} href="#/inventory/transfers/new" />}
         {can('inventory.repack') && <ActTile icon="scale" tone="teal" title={t('Repack stock')} sub={t('e.g. a 50 kg bag into 1 kg packets')} href="#/inventory/repack" />}
-        {can('purchasing.orders') && <ActTile icon="file" tone="coral" title={t('Order stock')} sub={t('{n} items need reordering', { n: totals.low + totals.out })} href="#/inventory/reorder" />}
+        {can('purchasing.orders') && <ActTile icon="file" tone="coral" title={t('Order stock')} sub={tn(totals.low + totals.out, '{n} item needs reordering', '{n} items need reordering', { n: totals.low + totals.out })} href="#/inventory/reorder" />}
       </div>
       <StockTabs active="/inventory" />
       <div class="inv-stats">
@@ -103,7 +103,7 @@ export default function StockPage({ query }) {
       <VirtualTable rows={rows} height="max(420px, calc(100vh - 200px))" rowHeight={58} onRowClick={(p) => navigate('/inventory/product/' + p.id + (otherBranch ? '?branch=' + bid : ''))}
         empty={!tracked.length ? <Empty icon="layers" title={t('No stock items yet')} text={t('Add products with “Track stock” switched on, or receive your first delivery.')}>{can('purchasing.receive') && <Btn variant="primary" icon="truck" onClick={() => navigate('/purchasing/receive')}>{t('Receive stock')}</Btn>}</Empty>
           : <Empty icon="search" title={t('No items match')} text={t('Try another word, scan the barcode again, or choose “All items”.')} />}
-        footer={<div class="row small" style={{ padding: '10px 14px', borderTop: '1px solid var(--line)', background: 'var(--paper)' }}><span class="grow mute">{t('{n} items shown', { n: rows.length.toLocaleString('en-KE') })}</span>{costs && <span>{t('At cost')} <b class="mono">{money(Math.round(shown.cost))}</b></span>}<span>{t('At selling price')} <b class="mono">{money(Math.round(shown.retail))}</b></span></div>}
+        footer={<div class="row small" style={{ padding: '10px 14px', borderTop: '1px solid var(--line)', background: 'var(--paper)' }}><span class="grow mute">{tn(rows.length, '{n} item shown', '{n} items shown', { n: rows.length.toLocaleString('en-KE') })}</span>{costs && <span>{t('At cost')} <b class="mono">{money(Math.round(shown.cost))}</b></span>}<span>{t('At selling price')} <b class="mono">{money(Math.round(shown.retail))}</b></span></div>}
         columns={[
           { key: 'name', label: t('Item'), width: '2.6fr', render: (p) => (
             <div style={{ minWidth: 0 }}><div class="ellipsis bold">{p.name}</div><div class="small mute ellipsis mono">{[p.sku, p.barcode].filter(Boolean).join(' · ') || '—'}</div></div>) },

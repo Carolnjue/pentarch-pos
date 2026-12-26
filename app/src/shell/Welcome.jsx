@@ -5,7 +5,7 @@ import { startDemo, startTrial, signIn, welcomeIntent, agentRef } from '../auth/
 import { Icon, Btn, Input, Select, Check } from '../ui/kit.jsx';
 import { toast } from '../ui/overlay.jsx';
 import { normPhone } from '../lib/util.js';
-import { t, setLang } from '../i18n/index.js';
+import { t, tn, setLang } from '../i18n/index.js';
 import { lang, online } from '../state.js';
 import { COUNTIES } from '../modules/settings/panels/general.jsx';
 
@@ -173,7 +173,7 @@ function SignIn({ back }) {
         <Input label={t('Email')} type="email" value={email} onValue={setEmail} autoFocus autocomplete="username" />
         <Input label={t('Password')} type="password" value={pw} onValue={setPw} autocomplete="current-password" />
         {err && <div class="callout bad"><Icon name="alert" size={18} />{err}</div>}
-        <Btn type="submit" variant="primary" size="lg" disabled={busy || !email || !pw}>{busy ? (n ? t('Downloading {n} records…', { n }) : t('Signing in…')) : t('Sign in')}</Btn>
+        <Btn type="submit" variant="primary" size="lg" disabled={busy || !email || !pw}>{busy ? (n ? tn(n, 'Downloading {n} record…', 'Downloading {n} records…', { n }) : t('Signing in…')) : t('Sign in')}</Btn>
         <p class="small mute" style={{ margin: 0 }}>{t('Forgot your password? WhatsApp Pentarch on +254 729 455 912.')}</p>
       </form>
     </div>

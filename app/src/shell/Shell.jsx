@@ -7,7 +7,7 @@ import { lock, licenceState, switchBranch, resetDemo, startDemo, exitDemo } from
 import { syncNow } from '../sync/client.js';
 import { Icon, Avatar, Kbd, Badge, Empty } from '../ui/kit.jsx';
 import { Dropdown, openModal, toast, hasModal } from '../ui/overlay.jsx';
-import { t, setLang } from '../i18n/index.js';
+import { t, tn, setLang } from '../i18n/index.js';
 import { relTime, cls } from '../lib/util.js';
 import { startScanner } from '../lib/scanner.js';
 import { on, emit } from '../lib/bus.js';
@@ -147,13 +147,13 @@ function TopBar({ onMenu, title, lic }) {
           {brs.map((b) => <button class={b.id === S.branch.value?.id ? 'on' : ''} onClick={() => switchBranch(b.id)}><Icon name="store" size={16} />{b.name}</button>)}
         </Dropdown>
       ) : <span class="tchip desk-only" style={{ cursor: 'default' }}><Icon name="store" size={16} /><span class="lab">{S.branch.value?.name}</span></span>}
-      <button class={'tchip desk-only ' + (sh ? 'ok' : '')} onClick={() => (sh ? navigate('/shifts') : openShiftDialog())} title={sh ? t('Shift open') : t('Open shift')}>
+      <button class={'tchip desk-only shift-chip ' + (sh ? 'ok' : '')} onClick={() => (sh ? navigate('/shifts') : openShiftDialog())} title={sh ? t('Shift open') : t('Open shift')}>
         <Icon name="clock" size={16} /><span class="lab">{sh ? t('Shift open') + ' · ' + new Date(sh.opened_at).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' }) : t('No shift')}</span>
       </button>
       <div class="spacer" />
       <SyncPill />
       {lic.days_left != null && ['trial', 'grace', 'active'].includes(lic.status) && lic.days_left <= 30 && (
-        <a class={'tchip desk-only ' + (lic.days_left <= 7 ? 'warn' : '')} href="#/settings/licence"><Icon name="calendar" size={16} /><span class="lab">{lic.status === 'trial' ? t('Trial: {n} days', { n: Math.max(0, lic.days_left) }) : t('{n} days left', { n: Math.max(0, lic.days_left) })}</span></a>
+        <a class={'tchip desk-only ' + (lic.days_left <= 7 ? 'warn' : '')} href="#/settings/licence"><Icon name="calendar" size={16} /><span class="lab">{lic.status === 'trial' ? tn(Math.max(0, lic.days_left), 'Trial: {n} day', 'Trial: {n} days', { n: Math.max(0, lic.days_left) }) : tn(Math.max(0, lic.days_left), '{n} day left', '{n} days left', { n: Math.max(0, lic.days_left) })}</span></a>
       )}
       <button class="btn ghost icon sm desk-only" onClick={() => openPalette()} title={t('Search everything (Ctrl+K)')} aria-label={t('Search everything')}><Icon name="search" /></button>
       <Notifications />
@@ -170,7 +170,7 @@ function TopBar({ onMenu, title, lic }) {
         <hr />
         <button onClick={() => lock()}><Icon name="lock" size={18} />{t('Lock / switch user')}<span class="spacer" /><Kbd>Ctrl L</Kbd></button>
       </Dropdown>
-      <button class="btn ink sm desk-only" onClick={() => lock()} title={t('Lock (Ctrl+L)')}><Icon name="lock" size={16} />{t('Lock')}</button>
+      <button class="btn ink sm desk-only lock-btn" onClick={() => lock()} title={t('Lock (Ctrl+L)')} aria-label={t('Lock')}><Icon name="lock" size={16} /><span class="lab">{t('Lock')}</span></button>
     </header>
   );
 }
@@ -194,8 +194,8 @@ function Banners({ lic }) {
   if (lic.banner === 'expired' || lic.banner === 'suspended') {
     return <div class="banner bad"><Icon name="alert" size={18} /><span class="grow">{lic.banner === 'suspended' ? t('This account is suspended. Selling is paused — your data is safe and you can still view, export and back up.') : t('Your subscription has expired. Selling is paused — reports, export and backup still work.')}</span><a class="btn sun sm" href="#/settings/licence">{t('Pay now')}</a></div>;
   }
-  if (lic.banner === 'grace') return <div class="banner bad"><Icon name="alert" size={18} /><span class="grow">{t('Payment overdue. Selling stops in {n} days.', { n: Math.max(0, Math.ceil((lic.grace_ends - Date.now()) / 86400000)) })}</span><a class="btn sun sm" href="#/settings/licence">{t('Pay now')}</a></div>;
-  if (lic.banner === 'trial' || lic.banner === 'active') return <div class="banner warn"><Icon name="calendar" size={18} /><span class="grow">{lic.status === 'trial' ? t('Your free trial ends in {n} days.', { n: Math.max(0, lic.days_left) }) : t('Your subscription renews in {n} days.', { n: Math.max(0, lic.days_left) })}</span><a class="btn sm" href="#/settings/licence">{t('See plans')}</a></div>;
+  if (lic.banner === 'grace') return <div class="banner bad"><Icon name="alert" size={18} /><span class="grow">{tn(Math.max(0, Math.ceil((lic.grace_ends - Date.now()) / 86400000)), 'Payment overdue. Selling stops in {n} day.', 'Payment overdue. Selling stops in {n} days.', { n: Math.max(0, Math.ceil((lic.grace_ends - Date.now()) / 86400000)) })}</span><a class="btn sun sm" href="#/settings/licence">{t('Pay now')}</a></div>;
+  if (lic.banner === 'trial' || lic.banner === 'active') return <div class="banner warn"><Icon name="calendar" size={18} /><span class="grow">{lic.status === 'trial' ? tn(Math.max(0, lic.days_left), 'Your free trial ends in {n} day.', 'Your free trial ends in {n} days.', { n: Math.max(0, lic.days_left) }) : tn(Math.max(0, lic.days_left), 'Your subscription renews in {n} day.', 'Your subscription renews in {n} days.', { n: Math.max(0, lic.days_left) })}</span><a class="btn sm" href="#/settings/licence">{t('See plans')}</a></div>;
   if (lic.needsConnect) return <div class="banner warn"><Icon name="wifi-off" size={18} /><span class="grow">{t('This device has not been online for a long time. Connect to the internet to refresh your licence and back up.')}</span></div>;
   return null;
 }

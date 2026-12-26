@@ -69,7 +69,7 @@ async function doSend() {
   if (!r) return;
   if (!r.count) return toast(t('Nothing new to send'), { icon: 'info' });
   const where = r.stations.map((s) => t(s === 'bar' ? 'Bar' : 'Kitchen')).join(' + ');
-  toast(r.stations.length ? t('Sent {n} to {where}', { n: r.count, where }) : t('{n} items marked as served', { n: r.count }), { icon: 'check-circle' });
+  toast(r.stations.length ? t('Sent {n} to {where}', { n: r.count, where }) : tn(r.count, '{n} item marked as served', '{n} items marked as served', { n: r.count }), { icon: 'check-circle' });
 }
 async function leaveTo() {
   const kind = cart.value.orderType;

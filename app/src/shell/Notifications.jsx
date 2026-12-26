@@ -7,7 +7,7 @@ import { db, getMeta } from '../db/index.js';
 import * as S from '../state.js';
 import { licenceState } from '../auth/session.js';
 import { can } from '../auth/permissions.js';
-import { t } from '../i18n/index.js';
+import { t, tn } from '../i18n/index.js';
 import { DAY } from '../lib/util.js';
 
 export function lowStockList() {
@@ -27,11 +27,11 @@ export function Notifications() {
   const pend = S.sync.value.pending;
   const lic = licenceState();
   const items = [];
-  if (low) items.push({ icon: 'box', tone: 'warn', text: t('{n} products are low on stock', { n: low }), href: '#/products?filter=low' });
+  if (low) items.push({ icon: 'box', tone: 'warn', text: tn(low, '{n} product is low on stock', '{n} products are low on stock', { n: low }), href: '#/products?filter=low' });
   if (exp) items.push({ icon: 'calendar', tone: 'bad', text: t('{n} batches expire within {d} days', { n: exp, d: S.settings.value.notify_expiry_days || 30 }), href: '#/products?filter=expiring' });
-  if (pend && !S.online.value) items.push({ icon: 'wifi-off', tone: 'warn', text: t('{n} changes waiting to sync — they will upload when you are online', { n: pend }) });
+  if (pend && !S.online.value) items.push({ icon: 'wifi-off', tone: 'warn', text: tn(pend, '{n} change waiting to sync — it will upload when you are online', '{n} changes waiting to sync — they will upload when you are online', { n: pend }) });
   if (backupDue && can('backup.manage')) items.push({ icon: 'database', tone: 'warn', text: t('Download a backup of your data'), href: '#/settings/backup' });
-  if (lic.days_left != null && lic.days_left <= 7) items.push({ icon: 'calendar', tone: 'bad', text: t('Licence: {n} days left', { n: Math.max(0, lic.days_left) }), href: '#/settings/licence' });
+  if (lic.days_left != null && lic.days_left <= 7) items.push({ icon: 'calendar', tone: 'bad', text: tn(Math.max(0, lic.days_left), 'Licence: {n} day left', 'Licence: {n} days left', { n: Math.max(0, lic.days_left) }), href: '#/settings/licence' });
   return (
     <Dropdown width="340px" trigger={({ toggle }) => (
       <button class="btn ghost icon sm" onClick={toggle} aria-label={t('Notifications')} style={{ position: 'relative' }}>

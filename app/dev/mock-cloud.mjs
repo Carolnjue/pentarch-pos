@@ -194,7 +194,7 @@ const routes = {
     persist();
     send(res, 200, { ok: true, licence: licence(t) });
   },
-  'GET /__dev/state': async (req, res) => send(res, 200, { tenants: Object.values(S.tenants).map((t) => ({ ...t, pw: undefined, licence: licence(t) })), devices: Object.keys(S.devices).length, records: Object.fromEntries(Object.entries(S.records).map(([k, v]) => [k, Object.keys(v).length])), seq: S.seq })
+  'GET /__dev/state': async (req, res) => send(res, 200, { tenants: Object.values(S.tenants).map((t) => ({ ...t, pw: undefined, licence: licence(t) })), devices: Object.keys(S.devices).length, records: Object.fromEntries(Object.entries(S.records).map(([k, v]) => [k, Object.keys(v).length])), entities: Object.fromEntries(Object.entries(S.records).map(([k, v]) => [k, Object.values(v).reduce((a, r) => ({ ...a, [r.entity]: (a[r.entity] || 0) + 1 }), {})])), seq: S.seq })
 };
 const PUBLIC = new Set(['POST /auth/register', 'POST /auth/login', 'POST /public/demo-booking', 'GET /public/config', 'POST /__dev/tenant', 'GET /__dev/state', 'POST /__dev/etims']);
 

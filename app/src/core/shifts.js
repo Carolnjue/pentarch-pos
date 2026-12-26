@@ -4,6 +4,9 @@ import { save, audit } from '../db/repo.js';
 import { emit } from '../lib/bus.js';
 import * as S from '../state.js';
 
+/** Cashiers count the drawer blind: they never see the expected cash until the shift is closed. */
+export const isBlindCounter = (user) => !(user?.role === 'owner' || user?.role === 'manager');
+
 export const DENOMS = [100000, 50000, 20000, 10000, 5000, 4000, 2000, 1000, 500, 100]; // cents: KES 1000 … 1
 
 export async function openShift(float, notes = '') {

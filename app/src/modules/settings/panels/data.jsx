@@ -13,7 +13,7 @@ import { zip } from '../../../lib/zip.js';
 import { addTemplateCatalogue } from '../../../presets/seed.js';
 import { Panel, Row } from './general.jsx';
 import * as S from '../../../state.js';
-import { t } from '../../../i18n/index.js';
+import { t, tn } from '../../../i18n/index.js';
 
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 const slug = () => (S.business.value?.name || 'business').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30);
@@ -59,7 +59,7 @@ async function restore(file) {
   try { data = JSON.parse(await file.text()); } catch { return toast.error(t('This is not a Pentarch POS backup file')); }
   if (data?.format !== 'pentarch-pos-backup' || !data.tables) return toast.error(t('This is not a Pentarch POS backup file'));
   const n = Object.values(data.tables).reduce((s, x) => s + x.length, 0);
-  const typed = await promptText({ title: t('Restore backup from {d}?', { d: new Date(data.exported_at).toLocaleString('en-KE') }), label: t('This replaces ALL data on this device with {n} records from “{b}”. Type RESTORE to continue.', { n, b: data.business }), placeholder: 'RESTORE', ok: t('Restore') });
+  const typed = await promptText({ title: t('Restore backup from {d}?', { d: new Date(data.exported_at).toLocaleString('en-KE') }), label: tn(n, 'This replaces ALL data on this device with {n} record from “{b}”. Type RESTORE to continue.', 'This replaces ALL data on this device with {n} records from “{b}”. Type RESTORE to continue.', { n, b: data.business }), placeholder: 'RESTORE', ok: t('Restore') });
   if (typed?.trim().toUpperCase() !== 'RESTORE') return;
   const d = db();
   await d.transaction('rw', [...Object.keys(ENTITIES).map((e) => d.table(e)), d.outbox], async () => {
@@ -88,7 +88,7 @@ export default function DataPanel() {
         <div class="grid3 mb" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
           {Object.entries(counts).map(([k, v]) => <div class="card pad" style={{ background: 'var(--paper)', border: 0 }}><div class="small mute bold">{t({ products: 'Products', sales: 'Sales', customers: 'Customers', stock_moves: 'Stock movements', audit: 'Activity log' }[k])}</div><div class="mono bold" style={{ fontSize: '20px' }}>{v.toLocaleString()}</div></div>)}
         </div>
-        <Row title={t('Download full backup (JSON)')} sub={last ? t('Last backup {when}', { when: relTime(last, t) }) : t('No backup downloaded on this device yet')}>{owner && <Btn variant="primary" icon="download" onClick={backupJson}>{t('Download backup')}</Btn>}</Row>
+        <Row title={t('Download full backup file')} sub={last ? t('Last backup {when}', { when: relTime(last, t) }) : t('No backup downloaded on this device yet')}>{owner && <Btn variant="primary" icon="download" onClick={backupJson}>{t('Download backup')}</Btn>}</Row>
         <Row title={t('Export everything to CSV (Excel)')} sub={t('One zip with products, sales, sale lines, customers, payments, stock and the activity log')}><Btn icon="download" onClick={exportZip}>{t('Export CSV zip')}</Btn></Row>
         {owner && <Row title={t('Restore from a backup file')} sub={t('Replaces the data on this device')}><label class="btn danger"><Icon name="upload" size={18} />{t('Choose backup file')}<input type="file" accept="application/json,.json" class="sr" onChange={(e) => e.target.files[0] && restore(e.target.files[0])} /></label></Row>}
         {est && <div class="small mute mt">{t('Storage used on this device: {u} MB of {q} MB', { u: (est.usage / 1048576).toFixed(1), q: Math.round(est.quota / 1048576).toLocaleString() })}</div>}
@@ -98,15 +98,15 @@ export default function DataPanel() {
           {S.isDemo.value ? (
             <Row title={t('Reset the demo')} sub={t('Start again with fresh sample data')}><Btn icon="refresh" onClick={async () => { if (await confirm({ title: t('Reset the demo?'), ok: t('Reset') })) resetDemo(); }}>{t('Reset demo')}</Btn></Row>
           ) : <>
-            <Row title={t('Load the template catalogue for my business type')} sub={t('Adds typical products with prices you can edit. Nothing is deleted.')}><Btn icon="layers" onClick={async () => { const n = await addTemplateCatalogue(S.business.value.type); toast(t('{n} products added', { n })); }}>{t('Add template products')}</Btn></Row>
+            <Row title={t('Load the template catalogue for my business type')} sub={t('Adds typical products with prices you can edit. Nothing is deleted.')}><Btn icon="layers" onClick={async () => { const n = await addTemplateCatalogue(S.business.value.type); toast(tn(n, '{n} product added', '{n} products added')); }}>{t('Add template products')}</Btn></Row>
             <Row title={t('Clear unused template products')} sub={t('Deletes products that have never been sold or stocked')}><Btn variant="danger" icon="trash" onClick={async () => {
               const used = new Set([...(await db().stock_moves.toArray()).map((m) => m.product_id), ...(await db().sales.toArray()).flatMap((s) => s.lines.map((l) => l.product_id))]);
               const unused = (await db().products.toArray()).filter((p) => !p.deleted && !used.has(p.id) && !p.has_variants);
               if (!unused.length) return toast(t('Nothing to clear'));
-              if (!(await confirm({ title: t('Delete {n} unused products?', { n: unused.length }), danger: true, ok: t('Delete') }))) return;
+              if (!(await confirm({ title: tn(unused.length, 'Delete {n} unused product?', 'Delete {n} unused products?', { n: unused.length }), danger: true, ok: t('Delete') }))) return;
               await saveMany('products', unused.map((p) => ({ ...p, deleted: 1, active: false })));
               await audit('product.clear_unused', 'products', null, { count: unused.length });
-              toast(t('{n} products removed', { n: unused.length }));
+              toast(tn(unused.length, '{n} product removed', '{n} products removed', { n: unused.length }));
             }}>{t('Clear')}</Btn></Row>
           </>}
         </Panel>

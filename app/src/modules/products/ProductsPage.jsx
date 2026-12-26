@@ -15,7 +15,7 @@ import { on } from '../../lib/bus.js';
 import { navigate } from '../../router.js';
 import { can } from '../../auth/permissions.js';
 import * as S from '../../state.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 
 const FILTERS = [['all', 'All'], ['low', 'Low stock'], ['out', 'Out of stock'], ['expiring', 'Expiring'], ['inactive', 'Inactive'], ['nobarcode', 'No barcode'], ['services', 'Services']];
 
@@ -71,7 +71,7 @@ export default function ProductsPage({ query }) {
   const selected = rows.filter((p) => sel.has(p.id));
   return (
     <div class="page wide" style={{ maxWidth: '1500px' }}>
-      <PageHeader title={t('Products')} sub={t('{n} products · stock value {v}', { n: c.products.filter((p) => !p.parent_id).length, v: money(value) }) + (costs ? ' ' + t('(at cost)') : '')}
+      <PageHeader title={t('Products')} sub={tn(c.products.filter((p) => !p.parent_id).length, '{n} product · stock value {v}', '{n} products · stock value {v}', { n: c.products.filter((p) => !p.parent_id).length , v: money(value) }) + (costs ? ' ' + t('(at cost)') : '')}
         actions={<>
           {can('products.import') && <Dropdown trigger={({ toggle }) => <Btn icon="upload" onClick={toggle}>{t('Import / export')}</Btn>}>
             <a href="#/products/import"><Icon name="upload" size={18} />{t('Import from CSV / Excel')}</a>
@@ -108,7 +108,7 @@ export default function ProductsPage({ query }) {
             <div class="row" style={{ gap: '10px', minWidth: 0 }}>
               {p.image ? <img src={p.image} alt="" style={{ width: '36px', height: '36px', borderRadius: '6px', objectFit: 'cover', flex: 'none' }} /> : null}
               <div class="ptable-name" style={{ minWidth: 0 }}><div class="ellipsis bold">{p.favourite && <Icon name="star" size={13} style={{ display: 'inline', color: 'var(--sun-d)', marginRight: '4px', verticalAlign: '-1px' }} />}{p.name}</div>
-                <div class="small mute ellipsis mono">{[p.sku, p.barcode, p.has_variants && t('{n} variants', { n: c.products.filter((v) => v.parent_id === p.id).length })].filter(Boolean).join(' · ')}</div></div>
+                <div class="small mute ellipsis mono">{[p.sku, p.barcode, p.has_variants && tn(c.products.filter((v) => v.parent_id === p.id).length, '{n} variant', '{n} variants', { n: c.products.filter((v) => v.parent_id === p.id).length })].filter(Boolean).join(' · ')}</div></div>
             </div>) },
           { key: 'cat', label: t('Category'), width: '1.2fr', hideMobile: true, sort: (p) => c.catById.get(p.category_id)?.name || '', render: (p) => <span class="row gap-s"><i class="sw-dot" style={{ background: c.catById.get(p.category_id)?.color || '#ccc' }} />{c.catById.get(p.category_id)?.name || '—'}</span> },
           { key: '_stock', label: t('Stock'), width: '.9fr', num: true, render: (p) => (p.track_stock || p.has_variants ? <Badge tone={p._stock <= 0 ? 'bad' : p._stock <= (p.reorder_level || 0) ? 'warn' : ''}>{Math.round(p._stock * 100) / 100} {p.unit !== 'pc' ? p.unit : ''}</Badge> : <span class="mute small">{p.type === 'service' ? t('Service') : '—'}</span>) },
@@ -126,7 +126,7 @@ async function bulkSet(list, fn, what) {
   await saveMany('products', next);
   if (what === 'favourite') await syncQuickKeys(next.map((p) => ({ id: p.id, on: !!p.favourite })));
   await audit('product.bulk_edit', 'products', null, { what, count: list.length });
-  toast(t('{n} products updated', { n: list.length }));
+  toast(tn(list.length, '{n} product updated', '{n} products updated', { n: list.length }));
 }
 function bulkPrice(list) {
   return openModal((close) => <BulkPrice list={list} close={close} />);
@@ -145,11 +145,11 @@ function BulkPrice({ list, close }) {
     const changed = list.map(({ _stock, ...p }) => ({ ...p, price: calc(p) }));
     await saveMany('products', changed);
     await audit('price.change', 'products', null, { bulk: true, count: list.length, mode, value: v });
-    toast(t('{n} prices updated', { n: list.length }));
+    toast(tn(list.length, '{n} price updated', '{n} prices updated', { n: list.length }));
     close(true);
   };
   return (
-    <Modal title={t('Change price of {n} products', { n: list.length })} icon="tag" size="lg" onClose={() => close(false)}
+    <Modal title={tn(list.length, 'Change price of {n} product', 'Change price of {n} products', { n: list.length })} icon="tag" size="lg" onClose={() => close(false)}
       footer={<><Btn onClick={() => close(false)}>{t('Cancel')}</Btn><Btn variant="primary" onClick={apply} disabled={!v}>{t('Update prices')}</Btn></>}>
       <div class="row wrap mb gap-s">
         <Seg value={mode} onValue={setMode} options={[{ value: 'pct', label: t('± %') }, { value: 'amount', label: t('± KES') }, { value: 'margin', label: t('Margin %') }, { value: 'set', label: t('Set price') }]} />
@@ -164,7 +164,7 @@ function BulkPrice({ list, close }) {
 }
 function bulkCategory(list) {
   return openModal((close) => (
-    <Modal title={t('Move {n} products to…', { n: list.length })} icon="tags" size="sm" center onClose={() => close(false)}>
+    <Modal title={tn(list.length, 'Move {n} product to…', 'Move {n} products to…', { n: list.length })} icon="tags" size="sm" center onClose={() => close(false)}>
       <div class="col gap-s">{catalog.value.categories.map((k) => <button class="btn" style={{ justifyContent: 'flex-start' }} onClick={async () => { await bulkSet(list, () => ({ category_id: k.id }), 'category'); close(true); }}><i class="sw-dot" style={{ background: k.color }} />{k.name}</button>)}</div>
     </Modal>
   ));

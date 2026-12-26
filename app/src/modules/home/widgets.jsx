@@ -16,7 +16,7 @@ import { navigate } from '../../router.js';
 import { can } from '../../auth/permissions.js';
 import { dayKey, DAY } from '../../lib/util.js';
 import * as S from '../../state.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 
 const delta = (a, b) => (b ? ((a - b) / b) * 100 : null);
 const go = (perm, path) => (can(perm) ? () => navigate(path) : null);
@@ -49,7 +49,7 @@ export function headline(f) {
     return d > 0 ? t('You sold {v} today, {p}% more than last {day} at this time.', { v: money(tot), p: Math.round(d), day }) : t('You sold {v} today, {p}% less than last {day} at this time.', { v: money(tot), p: Math.round(-d), day });
   }
   if (y) { const d = delta(tot, y); return d >= 0 ? t('You sold {v} today, {p}% more than yesterday at this time.', { v: money(tot), p: Math.round(d) }) : t('You sold {v} today, {p}% less than yesterday at this time.', { v: money(tot), p: Math.round(-d) }); }
-  return t('You sold {v} today from {n} sales.', { v: money(tot), n: f.today.count });
+  return tn(f.today.count, 'You sold {v} today from {n} sale.', 'You sold {v} today from {n} sales.', { v: money(tot) });
 }
 
 function Kpi({ label, value, now, yest, wk, icon, spark, onOpen }) {
@@ -159,8 +159,8 @@ export function ExpiryWidget() {
   }, [S.branch.value?.id]);
   if (!rows || (!rows.length && !catalog.value.products.some((p) => p.track_batches))) return null;
   return (
-    <WCard title={t('Expiring soon')} sub={t('next {n} days', { n: days })} onOpen={go('reports.stock', '/reports/expiry') || go('inventory.view', '/inventory/expiry')}>
-      {rows.slice(0, 6).map((r) => <div class="list-item click" onClick={() => navigate(can('inventory.view') ? '/inventory/expiry' : '/products/' + r.product_id)}><span class="grow ellipsis">{r.name}<small class="mute" style={{ display: 'block' }}>{t('Batch')} {r.batch_no} · {t('{n} left', { n: Math.round(r.qty * 100) / 100 })}</small></span><Badge tone={r.days < 0 ? 'bad' : 'warn'}>{r.days < 0 ? t('Expired') : r.days === 0 ? t('Today') : t('in {n} days', { n: r.days })}</Badge></div>)}
+    <WCard title={t('Expiring soon')} sub={tn(days, 'next {n} day', 'next {n} days', { n: days })} onOpen={go('reports.stock', '/reports/expiry') || go('inventory.view', '/inventory/expiry')}>
+      {rows.slice(0, 6).map((r) => <div class="list-item click" onClick={() => navigate(can('inventory.view') ? '/inventory/expiry' : '/products/' + r.product_id)}><span class="grow ellipsis">{r.name}<small class="mute" style={{ display: 'block' }}>{t('Batch')} {r.batch_no} · {t('{n} left', { n: Math.round(r.qty * 100) / 100 })}</small></span><Badge tone={r.days < 0 ? 'bad' : 'warn'}>{r.days < 0 ? t('Expired') : r.days === 0 ? t('Today') : tn(r.days, 'in {n} day', 'in {n} days', { n: r.days })}</Badge></div>)}
       {!rows.length && <Empty icon="check" title={t('Nothing expires soon')} />}
     </WCard>
   );
@@ -203,7 +203,7 @@ export function BranchesWidget({ f }) {
   const tot = f.branches.reduce((a, b) => a + b.total, 0);
   return (
     <WCard title={t('Branches today')} right={<b class="mono small">{money(tot)}</b>} onOpen={go('reports.view', '/reports/sales?preset=today')}>
-      <div class="card-b"><HBars rows={f.branches.map((b, i) => { const d = delta(b.total, b.yest); return { label: b.name, sub: t('{n} sales', { n: b.count }) + (d == null ? '' : ' · ' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d).toFixed(0) + '% ' + t('vs yesterday')), value: b.total, right: kes(b.total), color: [C.navy, C.teal, C.sun, C.plum][i % 4] }; })} /></div>
+      <div class="card-b"><HBars rows={f.branches.map((b, i) => { const d = delta(b.total, b.yest); return { label: b.name, sub: tn(b.count, '{n} sale', '{n} sales', { n: b.count }) + (d == null ? '' : ' · ' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d).toFixed(0) + '% ' + t('vs yesterday')), value: b.total, right: kes(b.total), color: [C.navy, C.teal, C.sun, C.plum][i % 4] }; })} /></div>
     </WCard>
   );
 }
@@ -214,7 +214,7 @@ export function TrialWidget() {
   return (
     <div class={'card dash-trial' + (left <= 7 ? ' soon' : '')}>
       <span class="dh-ico"><Icon name="calendar" size={18} /></span>
-      <div class="grow"><b>{left === 0 ? t('Your free trial ends today') : t('Free trial: {n} days left', { n: left })}</b><div class="small mute">{t('Everything you record is kept when you subscribe. Pay by M-Pesa in a minute.')}</div></div>
+      <div class="grow"><b>{left === 0 ? t('Your free trial ends today') : tn(left, 'Free trial: {n} day left', 'Free trial: {n} days left', { n: left })}</b><div class="small mute">{t('Everything you record is kept when you subscribe. Pay by M-Pesa in a minute.')}</div></div>
       <Progress value={((30 - left) / 30) * 100} />
       <a class="btn sun sm" href="#/settings/licence">{t('See plans')}</a>
     </div>

@@ -285,7 +285,7 @@ function Done({ sale: first, onNew }) {
             <span>{et.status === 'signed' ? <>KRA eTIMS · CU Invoice <b class="mono">{et.cu_invoice_no}</b>{et.env !== 'production' ? ' · ' + t('sandbox') : ''}</> : et.status === 'error' ? t('KRA eTIMS refused this sale: {e}', { e: et.last_error || '' }) : t('Sending to KRA eTIMS…')}</span></div>}
           {sale.change > 0 && <div class="change-big" style={{ margin: '16px 0 4px' }}><div class="bold">{t('Give change')}</div><div class="v">{money(sale.change)}</div></div>}
           {sale.balance > 0 && <div class="callout warn" style={{ marginTop: '12px' }}><Icon name="credit" /><span>{t('{a} added to {name}’s account', { a: money(sale.balance), name: sale.customer_name })}</span></div>}
-          {sale.points_earned > 0 && <div class="callout" style={{ marginTop: '12px' }}><Icon name="star" /><span>{t('{n} loyalty points earned', { n: sale.points_earned })}</span></div>}
+          {sale.points_earned > 0 && <div class="callout" style={{ marginTop: '12px' }}><Icon name="star" /><span>{tn(sale.points_earned, '{n} loyalty point earned', '{n} loyalty points earned', { n: sale.points_earned })}</span></div>}
           <div class="grid2" style={{ marginTop: '16px', gap: '8px' }}>
             <Btn icon="print" kbd="P" onClick={() => printReceipt(sale)}>{t('Print receipt')}</Btn>
             <Btn icon="whatsapp" onClick={() => whatsappReceipt(sale)}>{t('WhatsApp receipt')}</Btn>

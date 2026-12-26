@@ -43,7 +43,7 @@ export default function SupplierProfile({ params }) {
   return (
     <div class="page" style={{ maxWidth: '1250px' }}>
       <PageHeader back="#/purchasing/suppliers" title={<span class="row" style={{ gap: '12px' }}><Avatar name={s.name} size={44} />{s.name}</span>}
-        sub={<span class="row wrap gap-s">{[prettyPhone(s.phone), s.contact, s.email, s.kra_pin && 'PIN ' + s.kra_pin].filter(Boolean).join(' · ')}<Badge>{s.terms_days ? t('Pay within {n} days', { n: s.terms_days }) : t('Pay on delivery')}</Badge></span>}
+        sub={<span class="row wrap gap-s">{[prettyPhone(s.phone), s.contact, s.email, s.kra_pin && 'PIN ' + s.kra_pin].filter(Boolean).join(' · ')}<Badge>{s.terms_days ? tn(s.terms_days, 'Pay within {n} day', 'Pay within {n} days', { n: s.terms_days }) : t('Pay on delivery')}</Badge></span>}
         actions={<>
           {s.phone && <a class="btn" href={'tel:+' + s.phone}><Icon name="phone" />{t('Call')}</a>}
           {can('suppliers.edit') && <Btn icon="edit" onClick={async () => { if (await editSupplier(s)) load(); }}>{t('Edit')}</Btn>}

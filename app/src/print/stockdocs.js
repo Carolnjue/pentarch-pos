@@ -3,7 +3,7 @@
 import { doc } from './print.js';
 import { esc, prettyPhone } from '../lib/util.js';
 import { money, kes } from '../lib/money.js';
-import { t } from '../i18n/index.js';
+import { t, tn } from '../i18n/index.js';
 const PAY = { cash: 'Cash', mpesa: 'M-Pesa', bank: 'Bank', cheque: 'Cheque', card: 'Card' };
 const methodLabel = (m) => t(PAY[m] || m);
 
@@ -28,7 +28,7 @@ export function poHtml(po, supplier, ctx) {
   const rows = po.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td class="n">${q(l.qty)}</td><td class="n">${kes(l.cost)}</td><td class="n">${kes(Math.round(l.qty * l.cost))}</td></tr>`).join('');
   const body = `${head(ctx, t('PURCHASE ORDER'), po.no, po.created_at)}
   <div class="grid">${partyBox(t('Supplier'), supplier)}<div class="box"><div class="k">${t('Deliver to@@po')}</div><b>${esc(ctx.business.name)}</b><div class="s">${esc(ctx.branch?.name || '')}</div>
-  ${po.expected_date ? `<div class="s">${t('Expected by')}: <b>${esc(po.expected_date)}</b></div>` : ''}${supplier?.terms_days ? `<div class="s">${t('Payment terms')}: ${t('{n} days', { n: supplier.terms_days })}</div>` : ''}</div></div>
+  ${po.expected_date ? `<div class="s">${t('Expected by')}: <b>${esc(po.expected_date)}</b></div>` : ''}${supplier?.terms_days ? `<div class="s">${t('Payment terms')}: ${tn(supplier.terms_days, '{n} day', '{n} days', { n: supplier.terms_days })}</div>` : ''}</div></div>
   <table><tr><th>#</th><th>${t('Item')}</th><th class="n">${t('Qty')}</th><th class="n">${t('Unit cost')}</th><th class="n">${t('Amount')}</th></tr>${rows}</table>
   <div class="r xl" style="margin-top:12px">${t('Total')}: ${money(po.total || 0)}</div>
   ${po.notes ? `<div class="box" style="margin-top:12px"><div class="k">${t('Notes')}</div>${esc(po.notes)}</div>` : ''}

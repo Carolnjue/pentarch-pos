@@ -12,18 +12,23 @@ OUT=qa/results.txt
 run() { echo "===== $*" | tee -a "$OUT"; "$@" 2>&1 | grep -vE "^\s*$" | tee -a "$OUT"; }
 run npm test --silent
 run node scripts/i18n-check.mjs
-for s in smoke flows-sell flows-products flows-shell flows-sync flows-onboarding first-time-cashier empty-states flows-types flows-reports flows-inventory flows-restaurant flows-services flows-quotes flows-kds-sync flows-demo-embed first-time-cashier-p2 flows-etims personas personas-r4 perf; do
+for s in smoke flows-sell flows-products flows-shell flows-sync flows-onboarding first-time-cashier empty-states flows-types flows-reports flows-inventory flows-restaurant flows-services flows-quotes flows-kds-sync flows-demo-embed first-time-cashier-p2 flows-etims personas personas-r4 rough-edges perf; do
   run node qa/scripts/$s.mjs
 done
 LANG_UI=sw run node qa/scripts/first-time-cashier.mjs
+# full simulated trading days: mini-mart, pharmacy, bar — 300 sales each, offline hour, returns, voids, stock take, Z
+N=300 run node qa/scripts/trading-day.mjs
 LANG_UI=sw run node qa/scripts/first-time-cashier-p2.mjs
 if [ -n "$OLD_DIST" ]; then run node qa/scripts/upgrade-v1.mjs; else echo "===== upgrade-v1 skipped (set OLD_DIST)" | tee -a "$OUT"; fi
 if curl -s -m 3 http://127.0.0.1:8080/wp-json/pentarch-pos/v1/public/ping | grep -q '"ok":true'; then
-  CLOUD=http://127.0.0.1:8080 BASE=http://localhost:4174/pos/ run node qa/scripts/flows-sync.mjs
-  CLOUD=http://127.0.0.1:8080 BASE=http://localhost:4174/pos/ run node qa/scripts/flows-onboarding.mjs
+  # Each script starts with empty rate-limit counters on the test site: the limits use fixed hourly windows, so
+  # several trials and logins from one address can trip them or not depending on the clock.
+  fresh_limits() { php /home/claude/wptest/wpset.php sql 'DELETE FROM {p}rate_limits' >/dev/null 2>&1 || true; }
+  fresh_limits; CLOUD=http://127.0.0.1:8080 BASE=http://localhost:4174/pos/ run node qa/scripts/flows-sync.mjs
+  fresh_limits; CLOUD=http://127.0.0.1:8080 BASE=http://localhost:4174/pos/ run node qa/scripts/flows-onboarding.mjs
   # the plugin's own end-to-end tests against the same WordPress (set up with cloud/qa/wp-env/setup.sh)
-  run node ../cloud/qa/api-test.mjs
-  run node ../cloud/qa/admin-e2e.mjs
+  fresh_limits; run node ../cloud/qa/api-test.mjs
+  fresh_limits; run node ../cloud/qa/admin-e2e.mjs
   run php ../cloud/qa/public-config-php-test.php
 else
   echo "===== real cloud not running on :8080 — skipped" | tee -a "$OUT"

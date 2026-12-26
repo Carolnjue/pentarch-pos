@@ -9,6 +9,7 @@ import { money } from '../../../lib/money.js';
 import { Panel } from './general.jsx';
 import * as S from '../../../state.js';
 import { t } from '../../../i18n/index.js';
+import { actionLabel } from '../../../lib/actions.js';
 
 const TONE = { 'sale.void': 'bad', 'sale.return': 'warn', 'price.change': 'warn', 'discount.apply': 'warn', 'drawer.open': 'warn', 'user.login_failed': 'bad', 'override.grant': 'navy', 'product.delete': 'bad', 'backup.restore': 'bad', 'shift.close': 'ok' };
 const money2 = (d) => Object.entries(d || {}).filter(([k]) => !['id'].includes(k)).map(([k, v]) => `${k}: ${typeof v === 'number' && ['total', 'amount', 'from', 'to', 'variance', 'expected', 'float', 'counted'].includes(k) ? money(v) : Array.isArray(v) ? v.join(',') : v}`).join(' · ');
@@ -29,13 +30,13 @@ export default function AuditPanel() {
         <DateRange value={range} onValue={setRange} />
         <div class="row wrap gap-s">
           <Select value={user} onValue={setUser} options={[{ value: '', label: t('Everyone') }, ...[...users].map(([id, n]) => ({ value: id, label: n }))]} />
-          <Select value={action} onValue={setAction} options={[{ value: '', label: t('All actions') }, ...actions.map((a) => ({ value: a, label: a }))]} />
+          <Select value={action} onValue={setAction} options={[{ value: '', label: t('All actions') }, ...actions.map((a) => ({ value: a, label: actionLabel(a) }))]} />
           <SearchBox value={q} onValue={setQ} placeholder={t('Search details')} />
         </div>
       </div>
       <VirtualTable rows={shown} height="56vh" rowHeight={50} empty={<Empty icon="shield" title={t('Nothing recorded in this period')} />} columns={[
         { key: 'at', label: t('Time'), width: '1fr', render: (r) => new Date(r.at).toLocaleString('en-KE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) },
-        { key: 'action', label: t('Action'), width: '1.1fr', render: (r) => <Badge tone={TONE[r.action]}>{r.action}</Badge> },
+        { key: 'action', label: t('Action'), width: '1.1fr', render: (r) => <Badge tone={TONE[r.action]}>{actionLabel(r.action)}</Badge> },
         { key: 'user_id', label: t('By'), width: '1fr', sort: (r) => users.get(r.user_id) || '', render: (r) => users.get(r.user_id) || '—' },
         { key: 'details', label: t('Details'), width: '2.4fr', sortable: false, hideMobile: true, render: (r) => <span class="small mute" title={JSON.stringify(r.details)}>{money2(r.details)}</span> }
       ]} />

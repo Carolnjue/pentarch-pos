@@ -39,7 +39,7 @@ export default function Categories() {
     await saveMany('categories', list.map((c, k) => ({ ...c, sort: k })));
   };
   const del = async (c) => {
-    if (counts[c.id] && !(await confirm({ title: t('Delete {name}?', { name: c.name }), message: t('{n} products will have no category.', { n: counts[c.id] }), danger: true, ok: t('Delete') }))) return;
+    if (counts[c.id] && !(await confirm({ title: t('Delete {name}?', { name: c.name }), message: tn(counts[c.id], '{n} product will have no category.', '{n} products will have no category.', { n: counts[c.id] }), danger: true, ok: t('Delete') }))) return;
     await remove('categories', c.id, { audit: { action: 'category.delete', details: { name: c.name } } });
   };
   return (

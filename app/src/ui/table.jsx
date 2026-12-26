@@ -26,7 +26,7 @@ export function VirtualTable({ rows, columns, rowHeight = 52, onRowClick, height
   const tplM = columns.filter((c) => !c.hideMobile).map((c) => mw(c.width)).join(' ');
   const start = Math.max(0, Math.floor((scroll - 44) / rowHeight) - 6);
   const end = Math.min(sorted.length, Math.ceil((scroll + vh) / rowHeight) + 6);
-  const isM = typeof window !== 'undefined' && window.innerWidth <= 720;
+  const isM = typeof window !== 'undefined' && window.innerWidth <= 900; // phones and portrait tablets: secondary columns hidden (CSS .vt-hide-m)
   const gt = isM ? tplM : tpl;
   const vis = [];
   for (let i = start; i < end; i++) {
