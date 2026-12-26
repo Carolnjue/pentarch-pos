@@ -365,10 +365,9 @@ class PPC_REST {
 		if ( $e = self::limited( 'config', PPC_Util::ip(), 120, MINUTE_IN_SECONDS ) ) { // phpcs:ignore
 			return $e;
 		}
-		return array(
+		$out = array(
 			'trial_days'     => (int) PPC_Settings::get( 'trial_days' ),
 			'grace_days'     => (int) PPC_Settings::get( 'grace_days' ),
-			'prices'         => PPC_Settings::prices(),
 			'whatsapp'       => (string) PPC_Settings::get( 'whatsapp' ),
 			'phone'          => (string) PPC_Settings::get( 'phone' ),
 			'email'          => (string) PPC_Settings::get( 'email' ),
@@ -384,6 +383,28 @@ class PPC_REST {
 				'bonus_counter_kit'    => (int) PPC_Settings::get( 'bonus_counter_kit' ),
 			),
 		);
+		// Pentarch's own prices go only to signed-in accounts (a till's billing panel) and signed-in agents.
+		// Anonymous callers (the public site, the welcome screen, the demo) get no price fields at all.
+		if ( self::signed_in( $r ) ) {
+			$out['prices'] = PPC_Settings::prices();
+		}
+		return $out;
+	}
+
+	/** 'device' or 'agent' when the request carries a valid, unrevoked token; false otherwise. Never an error. */
+	private static function signed_in( WP_REST_Request $r ) {
+		$tok = self::bearer( $r );
+		if ( ! $tok ) {
+			return false;
+		}
+		if ( 0 === strpos( $tok, 'ppd_' ) ) {
+			return PPC_Tenants::auth_token( $tok ) ? 'device' : false;
+		}
+		if ( 0 === strpos( $tok, 'ppa_' ) ) {
+			$a = PPC_Agents::auth_token( $tok );
+			return ( $a && 'suspended' !== $a[0]->status ) ? 'agent' : false;
+		}
+		return false;
 	}
 
 	/** Health check; also reports whether the Authorization header reaches PHP (shared-hosting diagnostic). */

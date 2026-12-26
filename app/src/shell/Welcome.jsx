@@ -23,7 +23,7 @@ export default function Welcome() {
         {view === 'demo' && <DemoPick back={() => setView('home')} />}
         {view === 'trial' && <Trial back={() => setView('home')} />}
         {view === 'signin' && <SignIn back={() => setView('home')} />}
-        <footer class="row wrap" style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid var(--line)', color: 'var(--mute)', fontSize: '14px', gap: '18px' }}>
+        <footer class="row wrap welcome-foot" style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid var(--line)', color: 'var(--mute)', fontSize: '14px', gap: '18px' }}>
           <span>+254 729 455 912</span><span>info@pentarchsystemssolutions.co.ke</span>
           <a style={{ color: 'var(--body)' }} href="https://pentarchsystemssolutions.co.ke/pos/#demo" target="_blank" rel="noopener">{t('Book a demo')}</a>
           <a style={{ color: 'var(--body)' }} href="https://wa.me/254729455912" target="_blank" rel="noopener">WhatsApp</a>

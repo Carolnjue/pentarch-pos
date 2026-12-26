@@ -93,7 +93,7 @@ export default function StockPage({ query }) {
         <div class="card stat click" onClick={() => setFilter('out')} role="button"><div class="k"><Icon name="ban" size={16} />{t('Out of stock')}</div><div class="v" style={{ color: totals.out ? 'var(--coral-d)' : '' }}>{totals.out}</div></div>
       </div>
       <div class="row wrap mb" style={{ gap: '8px' }}>
-        <SearchBox value={q} onValue={setQ} placeholder={t('Search name, SKU or barcode (or scan)')} />
+        <SearchBox value={q} onValue={setQ} placeholder={t('Name, SKU or barcode')} />
         <select class="input" style={{ width: 'auto', maxWidth: '200px' }} value={cat} onChange={(e) => setCat(e.target.value)} aria-label={t('Category')}>
           <option value="">{t('All categories')}</option>{c.categories.map((k) => <option value={k.id}>{k.name}</option>)}
         </select>

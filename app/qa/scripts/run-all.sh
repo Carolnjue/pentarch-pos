@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs every test: unit tests, i18n check, all Playwright flows against the mock cloud, sync + onboarding against the real
 # WordPress cloud (if it answers on :8080), performance and the visual passes. Output → qa/results.txt
-# Needs: `npm run build`, `npm run preview` (:4173) and `npm run mock-cloud` (:8787); for the real cloud also
+# Needs: `npm run build`, `npm run preview` (:4173), `npm run mock-cloud` (:8787) and the agents preview (:4175); for the real cloud also
 #        `POS_CLOUD=http://127.0.0.1:8080 npx vite preview --port 4174 --strictPort`.
 # Optional: OLD_DIST=<dist of the Phase 1 build (git c775899)> runs the v1 → v2 database upgrade test.
 # Run it SERIALLY on an otherwise idle machine — the wedge-scanner and sync steps are timing-sensitive under CPU load.
@@ -31,5 +31,8 @@ run node qa/scripts/visual-inventory.mjs desk touch phone
 LANG_UI=sw run node qa/scripts/visual-inventory.mjs desk phone
 run node qa/scripts/visual-p2.mjs desk touch phone
 LANG_UI=sw run node qa/scripts/visual-p2.mjs desk phone
+# phone + 1366×768 polish audit (tap targets ≥ 34 px, nothing cut off); agent portal needs `npx vite preview --port 4175` in agents/
+run node qa/scripts/polish-audit.mjs
+LANG_UI=sw run node qa/scripts/polish-audit.mjs
 echo "===== summary" | tee -a "$OUT"
 echo "passed steps: $(grep -c '✔' "$OUT")   failed steps: $(grep -c '✘' "$OUT")" | tee -a "$OUT"

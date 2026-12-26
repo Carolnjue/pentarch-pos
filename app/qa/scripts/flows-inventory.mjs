@@ -54,11 +54,11 @@ await step('stock on hand: value at cost & retail, low-stock filter, search, CSV
   await page.getByRole('button', { name: 'Low stock', exact: true }).first().click(); await sleep(200);
   const low = await page.locator('.vt-row').count();
   await page.getByRole('button', { name: 'All items' }).click();
-  await page.getByPlaceholder('Search name, SKU or barcode (or scan)').fill('maize'); await sleep(200);
+  await page.getByPlaceholder('Name, SKU or barcode').fill('maize'); await sleep(200);
   const n = await page.locator('.vt-row').count();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export' }).click()]);
   if (!/^stock-.*\.csv$/.test(dl.suggestedFilename())) fail('csv ' + dl.suggestedFilename());
-  await page.getByPlaceholder('Search name, SKU or barcode (or scan)').fill('');
+  await page.getByPlaceholder('Name, SKU or barcode').fill('');
   await page.locator('h1').click();
   const flour = byName(/Maize Flour/);
   await scan(page, flour.barcode); await page.waitForSelector('text=Stock history'); await sleep(400);

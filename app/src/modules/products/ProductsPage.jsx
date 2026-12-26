@@ -19,6 +19,9 @@ import { t } from '../../i18n/index.js';
 
 const FILTERS = [['all', 'All'], ['low', 'Low stock'], ['out', 'Out of stock'], ['expiring', 'Expiring'], ['inactive', 'Inactive'], ['nobarcode', 'No barcode'], ['services', 'Services']];
 
+// on a phone the name and codes wrap instead of being cut, so rows are taller
+const phoneW = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px)').matches;
+
 export default function ProductsPage({ query }) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('');
@@ -79,7 +82,7 @@ export default function ProductsPage({ query }) {
           {can('products.edit') && <Btn variant="primary" icon="plus" onClick={() => navigate('/products/new')}>{t('Add product')}</Btn>}
         </>} />
       <div class="row wrap mb" style={{ gap: '8px' }}>
-        <SearchBox value={q} onValue={setQ} placeholder={t('Search name, SKU or barcode (or scan)')} />
+        <SearchBox value={q} onValue={setQ} placeholder={t('Name, SKU or barcode')} />
         <select class="input" style={{ width: 'auto', maxWidth: '220px' }} value={cat} onChange={(e) => setCat(e.target.value)} aria-label={t('Category')}>
           <option value="">{t('All categories')}</option>{c.categories.map((k) => <option value={k.id}>{k.name}</option>)}
         </select>
@@ -97,14 +100,14 @@ export default function ProductsPage({ query }) {
           <Btn size="sm" variant="ghost" icon="x" style={{ color: '#fff' }} onClick={() => setSel(new Set())} aria-label={t('Clear selection')} />
         </div>
       )}
-      <VirtualTable rows={rows} height="calc(100vh - 300px)" rowHeight={58} onRowClick={(p) => navigate('/products/' + p.id)}
+      <VirtualTable rows={rows} height="calc(100vh - 300px)" rowHeight={phoneW() ? 88 : 58} onRowClick={(p) => navigate('/products/' + p.id)}
         empty={!catalog.value.products.length && !q ? <StartCatalog /> : <Empty icon="box" title={t('No products match')} text={t('Try another word, scan the barcode again, or choose “All”.')} />}
         columns={[
           ...(can('products.edit') ? [{ key: 'sel', label: <input type="checkbox" aria-label={t('Select all')} checked={rows.length > 0 && rows.every((p) => sel.has(p.id))} onClick={(e) => { e.stopPropagation(); setSel(rows.every((p) => sel.has(p.id)) ? new Set() : new Set(rows.map((p) => p.id))); }} />, width: '44px', sortable: false, render: (p) => <input type="checkbox" checked={sel.has(p.id)} aria-label={t('Select')} onClick={(e) => { e.stopPropagation(); toggle(p.id); }} /> }] : []),
           { key: 'name', label: t('Product'), width: '2.6fr', render: (p) => (
             <div class="row" style={{ gap: '10px', minWidth: 0 }}>
               {p.image ? <img src={p.image} alt="" style={{ width: '36px', height: '36px', borderRadius: '6px', objectFit: 'cover', flex: 'none' }} /> : null}
-              <div style={{ minWidth: 0 }}><div class="ellipsis bold">{p.favourite && <Icon name="star" size={13} style={{ display: 'inline', color: 'var(--sun-d)', marginRight: '4px', verticalAlign: '-1px' }} />}{p.name}</div>
+              <div class="ptable-name" style={{ minWidth: 0 }}><div class="ellipsis bold">{p.favourite && <Icon name="star" size={13} style={{ display: 'inline', color: 'var(--sun-d)', marginRight: '4px', verticalAlign: '-1px' }} />}{p.name}</div>
                 <div class="small mute ellipsis mono">{[p.sku, p.barcode, p.has_variants && t('{n} variants', { n: c.products.filter((v) => v.parent_id === p.id).length })].filter(Boolean).join(' · ')}</div></div>
             </div>) },
           { key: 'cat', label: t('Category'), width: '1.2fr', hideMobile: true, sort: (p) => c.catById.get(p.category_id)?.name || '', render: (p) => <span class="row gap-s"><i class="sw-dot" style={{ background: c.catById.get(p.category_id)?.color || '#ccc' }} />{c.catById.get(p.category_id)?.name || '—'}</span> },

@@ -16,6 +16,7 @@ export function Home() {
   const trials = useCache('trials') || [];
   const board = useCache('leaderboard');
   const cfg = useCache('config');
+  const resources = useCache('resources'); // signed-in agents get prices here; the public config may carry none
   const com = (stats && stats.commission) || { earned: 0, pending: 0, approved: 0, paid: 0 };
   const all = leads || [];
 
@@ -53,7 +54,7 @@ export function Home() {
   }
 
   function trialMsg(x) {
-    const p = prices((cfg && cfg.prices) || null);
+    const p = prices((resources && resources.prices) || (cfg && cfg.prices) || null);
     const pay = cfg && cfg.paybill ? (lang.value === 'sw' ? ` Lipa kwa M-Pesa Paybill ${cfg.paybill}, akaunti ${x.business_code}.` : ` Pay by M-Pesa Paybill ${cfg.paybill}, account ${x.business_code}.`) : '';
     const first = (x.owner_name || '').split(' ')[0];
     return lang.value === 'sw'

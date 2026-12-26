@@ -1,5 +1,45 @@
 # Pentarch POS app — QA report
 
+## Fifth pass: prices off the public config, phone and laptop polish (1.4.1, 26 Dec 2026)
+
+**Results**
+- **`qa/scripts/run-all.sh`:** 197 steps passed, 0 failed. That includes the new polish audit in English and Kiswahili.
+  - The real WordPress cloud was not running, so the real-cloud steps were skipped, as before.
+  - The v1 database upgrade test was skipped because `OLD_DIST` was not set.
+- **Unit tests:** 53/53. New: `public-config.test.mjs`. It checks that an anonymous call to the mock cloud returns no price fields anywhere in the answer, that an unknown token also gets none, and that a signed-in till gets them. It also checks that tills receiving no prices still show billing figures.
+- **New PHP check, `php cloud/qa/public-config-php-test.php`:** 9/9 against the real `PPC_REST::public_config` code with WordPress stubbed.
+  - An anonymous caller gets no price fields.
+  - An unknown till token, a suspended agent, a non-Bearer header or a foreign token all count as anonymous.
+  - A signed-in till (Authorization header or `X-PPC-Token`) and a signed-in agent get the prices.
+- `cloud/qa/api-test.mjs` and `admin-e2e.mjs` (they need the real WordPress, so they were not run here) now expect no prices for anonymous callers. `api-test.mjs` also expects prices for a device token and for an agent token.
+- **eTIMS proxy (PHP):** 14/14. **`redesign.mjs`** at 1440 and 390: all steps passed.
+
+**Prices (item 6 from round 4, now closed)**
+- `GET /public/config` sends `prices` only to a request with a valid device or agent token.
+- The app's billing panel now sends its device token. The agent portal already did, and its trial message now reads prices from `/agents/resources`.
+- Older tills that ask without a token get no prices and fall back as before: first the signed-in `GET /licence` pay amounts, then the published defaults.
+
+**Polish: new `qa/scripts/polish-audit.mjs`**
+
+It covers 64 screens at 390×844 and 1366×768, across the till, back office, welcome, lock screen and agent portal. Agent API answers are canned, so it runs without WordPress. It checks three things:
+- every tap target is at least 34 px (inline links in running text are exempt);
+- no element cuts off its own text, including placeholders;
+- the page never scrolls sideways.
+
+The first run found 229 problems in English. Both languages now show 0. Fixes:
+- **Small buttons and links raised to 34 px.** This covers small buttons and the demo banner buttons, report quick links, welcome footer links, dashboard card titles and the agent portal's "View all" links.
+- **Wrap instead of cut:**
+  - the demo banner text;
+  - list rows on the dashboard and elsewhere;
+  - product names and codes on phones (product rows are taller there);
+  - Stock action tile hints;
+  - the Sell category rail ("Cooking & spices");
+  - chart labels;
+  - long table headings (Kiswahili).
+- **F-key bar** at 1366 px: labels such as "Customer" and "Price check" now show in full, and the bar wraps if it must.
+- **Shorter search hints** that fit their box in both languages: "Search or scan", "Name, SKU or barcode", "Receipt, customer or M-Pesa" and "Delivery, invoice or supplier". Search boxes are at least 260 px wide where there is room.
+
+
 ## Fourth pass: eTIMS gaps closed, month-end, accountant, Kiswahili cashier (1.4.0, 26 Dec 2026)
 
 **Results**

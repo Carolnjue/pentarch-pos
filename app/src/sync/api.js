@@ -43,6 +43,7 @@ export const Cloud = {
   etimsInit: (b) => api('POST', '/etims/init', b, { timeout: 30000 }),
   etims: (op, body) => api('POST', '/etims/send', { op, body }, { timeout: 30000 }),
   etimsStatus: () => api('GET', '/etims/status'),
-  config: () => api('GET', '/public/config', null, { token: null }),
+  // signed-in tills send their token so the billing panel gets Pentarch's prices; without one the answer has none
+  config: () => api('GET', '/public/config', null),
   demoBooking: (b) => api('POST', '/public/demo-booking', b, { token: null })
 };

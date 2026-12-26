@@ -3253,4 +3253,9 @@ export default {
   "CREDIT NOTE": "NOTI YA MKOPO",
   "Original CU invoice": "Ankara ya CU ya awali",
   "Since the last Z report — nothing is closed": "Tangu ripoti ya mwisho ya Z — hakuna kilichofungwa",
+  // round 5: shorter search hints that fit phones and laptops
+  "Name, SKU or barcode": "Jina, SKU au barcode",
+  "Receipt, customer or M-Pesa": "Risiti, mteja au M-Pesa",
+  "Delivery, invoice or supplier": "Mzigo, ankara au msambazaji",
+  "Search or scan": "Tafuta au skani",
 };

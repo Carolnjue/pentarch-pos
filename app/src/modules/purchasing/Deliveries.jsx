@@ -41,7 +41,7 @@ export default function Deliveries() {
         <div class="card stat click" role="button" onClick={() => navigate('/purchasing/suppliers')}><div class="k">{t('We owe suppliers')}</div><div class="v">{money(owed)}</div>{overdue > 0 && <div class="small down bold">{t('{v} overdue', { v: money(overdue) })}</div>}</div>
         <Stat label={t('Deliveries')} value={(docs || []).length} icon="receipt" />
       </div>
-      <div class="row wrap mb"><SearchBox value={q} onValue={setQ} placeholder={t('Search delivery no., invoice no. or supplier')} /></div>
+      <div class="row wrap mb"><SearchBox value={q} onValue={setQ} placeholder={t('Delivery, invoice or supplier')} /></div>
       {!docs ? <div class="card" style={{ height: '300px' }} /> : (
         <VirtualTable rows={rows} height="calc(100vh - 300px)" rowHeight={58} onRowClick={(g) => navigate('/purchasing/grn/' + g.id)}
           empty={<Empty icon="truck" title={t('No deliveries yet')} text={t('When stock arrives, tap “Receive stock” and scan the items. Your stock and cost prices update automatically.')}>{can('purchasing.receive') && <Btn variant="primary" icon="truck" onClick={() => navigate('/purchasing/receive')}>{t('Receive stock')}</Btn>}</Empty>}

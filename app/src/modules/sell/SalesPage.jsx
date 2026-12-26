@@ -56,7 +56,7 @@ export default function SalesPage() {
         <DateRange value={range} onValue={setRange} />
       </div>
       <div class="row wrap mb" style={{ gap: '8px' }}>
-        <SearchBox value={q} onValue={setQ} placeholder={t('Receipt no, customer or M-Pesa code')} />
+        <SearchBox value={q} onValue={setQ} placeholder={t('Receipt, customer or M-Pesa')} />
         <Select value={status} onValue={setStatus} options={[{ value: '', label: t('All statuses') }, ...Object.entries(STATUS).map(([k, v]) => ({ value: k, label: t(v[1]) }))]} />
       </div>
       <div class="grid3 mb" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>

@@ -107,7 +107,7 @@ All API responses carry:
 | GET | `/mpesa/stk/{id}` | device | → `{status:'pending'\|'paid'\|'failed', mpesa_receipt, result_desc, amount}` (pending for more than 3 minutes becomes failed) |
 | POST | `/mpesa/callback/{secret}` | Safaricom | Daraja STK callback → `{ResultCode:0}` |
 | POST | `/backup` | device | raw JSON or gzip body (≤25 MB) → `{ok, size, stored_at, kept}`; keeps the newest 5 per business in `uploads/ppc-backups/` (web access denied) |
-| GET | `/public/config` | — | → `{trial_days, grace_days, prices{…}, whatsapp, phone, email, paybill, business_types{key:label}, mpesa_stk, agent_terms_url, agent_commission{…}}` |
+| GET | `/public/config` | — (optional device or agent token) | → `{trial_days, grace_days, whatsapp, phone, email, paybill, business_types{key:label}, mpesa_stk, agent_terms_url, agent_commission{…}}`. **`prices{…}` only with a valid device token (a till's billing panel) or agent token (agent portal)**; anonymous callers and unknown, revoked or suspended tokens get no price fields (1.4.1). |
 | POST | `/public/demo-booking` | — | `{name, business, business_type, phone, email, town, preferred_date, preferred_time, message, agent_code?, source_page, website(honeypot)}` → `{ok, ref:'DB-XXXXXX', whatsapp}` |
 | GET | `/public/ping` | — | → `{ok, version, time, auth_header_received}` (health check) |
 
@@ -146,7 +146,7 @@ fake KRA with `define( 'PPC_ETIMS_SANDBOX_URL', 'http://127.0.0.1:8089/etims-api
 | POST | `/etims/send` | device | `{op, body}`; `op` is one of `selectCodeList`, `selectItemClsList`, `saveItem`, `insertStockIO`, `saveStockMaster`, `saveTrnsSalesOsdc`, `selectNoticeList`, `selectTrnsPurchaseSalesList`, `insertTrnsPurchase`, `selectImportItemList`, `updateImportItem`. `tin`, `bhfId` and `cmcKey` are always taken from the server record. 400 `etims_bad_op`; 409 `etims_not_initialised`; 502. |
 | GET | `/etims/status` | device | `{configured, env, tin, bhf_id, sdc_id, mrc_no, taxpayer}` (or `{configured:false, env}`) — never the key. |
 
-Test: `node app/dev/fake-kra.mjs --port 8089 &` then `php cloud/qa/etims-php-test.php` (14 checks).
+Test: `node app/dev/fake-kra.mjs --port 8089 &` then `php cloud/qa/etims-php-test.php` (14 checks). Public config: `php cloud/qa/public-config-php-test.php` (9 checks).
 
 The app's Z reports sync as the ledger entity `etims_reports` (no server change: any valid entity name is stored).
 
@@ -284,7 +284,7 @@ The plugin intercepts `/pos/*` while it loads, before the theme. If something in
 
 ### Price settings (Pentarch POS → Settings → Prices)
 
-Whole Kenyan shillings. They are sent to the POS app and the agent portal in `GET /public/config` → `prices` and `GET /agents/resources` → `prices`, and they fill the amount when you record a payment.
+Whole Kenyan shillings. They are sent to signed-in tills in `GET /licence` → `pay` and `GET /public/config` → `prices` (token required), and to signed-in agents in `GET /agents/resources` → `prices` and `/public/config`. Anonymous callers never receive them. They also fill the amount when you record a payment.
 
 | Key | Label | Default (KES) |
 |---|---|---|

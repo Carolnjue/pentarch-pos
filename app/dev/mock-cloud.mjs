@@ -52,6 +52,7 @@ function send(res, code, body) {
   res.end(JSON.stringify(body));
 }
 const err = (res, code, message, extra = {}) => send(res, code, { code: 'ppos_error', message, ...extra });
+const PRICES = { software_monthly: 1200, software_yearly: 12000, extra_branch_monthly: 1000, extra_branch_yearly: 10000, package_software_setup: 15000, setup_only_fee: 3500, package_complete_till: 69900, counter_kit: 21900, extra_till: 44900, currency: 'KES' };
 function auth(req) {
   const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
   const tok = (m && m[1]) || req.headers['x-ppc-token'];
@@ -177,8 +178,9 @@ const routes = {
   },
   // same shape as the real plugin (cloud/pentarch-pos-cloud/includes/class-ppc-rest.php)
   'GET /public/config': async (req, res) => send(res, 200, {
+    // Pentarch prices only for signed-in tills (and agents on the real cloud); anonymous callers get none
+    ...(auth(req) ? { prices: PRICES } : {}),
     trial_days: TRIAL_DAYS, grace_days: 7,
-    prices: { software_monthly: 1200, software_yearly: 12000, extra_branch_monthly: 1000, extra_branch_yearly: 10000, package_software_setup: 15000, setup_only_fee: 3500, package_complete_till: 69900, counter_kit: 21900, extra_till: 44900, currency: 'KES' },
     whatsapp: '254729455912', phone: '+254 729 455 912', email: 'info@pentarchcommunications.com', paybill: '247247', mpesa_stk: !!process.env.MOCK_STK,
     business_types: { duka: 'General shop / duka', minimart: 'Minimart & supermarket', hardware: 'Hardware & building materials', agrovet: 'Agrovet', pharmacy: 'Pharmacy / chemist', boutique: 'Boutique, fashion & shoes', electronics: 'Electronics, phones & solar', cosmetics: 'Cosmetics & beauty shop', butchery: 'Butchery', bakery: 'Bakery & cake shop', restaurant: 'Restaurant, café & hotel', bar: 'Bar & liquor store', salon: 'Salon, barber & spa', car_wash: 'Car wash & detailing', stationery: 'Stationery, bookshop & cyber', wholesale: 'Wholesale & distribution', autospares: 'Auto spares', gas_water: 'LPG gas & water refill', other: 'Other / services' },
     agent_terms_url: '', agent_commission: { software_rate: 20, commission_months: 12, bonus_complete_till: 3000, bonus_software_setup: 1500, bonus_counter_kit: 1000 }

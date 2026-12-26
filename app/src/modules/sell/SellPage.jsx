@@ -397,7 +397,7 @@ export default function SellPage() {
         {tabs.map((x) => (
           <button class={'rail-a' + (curTab === x.id ? ' on' : '')} onClick={() => { setTab(x.id); setEditQk(false); }} aria-current={curTab === x.id ? 'true' : undefined}>
             {x.color ? <i class="sw" style={{ background: x.color }} /> : <Icon name={x.id === 'fav' ? 'grid' : x.id === 'top' ? 'zap' : 'layers'} size={15} />}
-            <span class="grow ellipsis">{x.label}</span>{x.n ? <span class="n">{x.n}</span> : null}
+            <span class="grow cat-label">{x.label}</span>{x.n ? <span class="n">{x.n}</span> : null}
           </button>
         ))}
       </nav>
@@ -407,7 +407,7 @@ export default function SellPage() {
             <Icon name="search" size={20} />
             {mult && <button class="mult" onClick={() => setMult(null)} title={t('Clear quantity')} aria-label={t('Quantity {n}, clear', { n: mult })}><span class="mono">{mult}</span> ×</button>}
             <input ref={searchRef} class="input" type="search" value={q} onInput={(e) => { const v = e.target.value; const mm = MULT_RE.exec(v.trim()); if (mm) { setMult(parseFloat(mm[1])); setQ(''); e.target.value = ''; } else setQ(v); }} onKeyDown={onSearchKey} autocomplete="off" spellcheck={false}
-              placeholder={t('Scan or search products')} aria-label={t('Search products')} aria-autocomplete="list" data-scan="keep" />
+              placeholder={t('Search or scan')} aria-label={t('Search products')} aria-autocomplete="list" data-scan="keep" />
             <div class="suf">
               {q && <button class="btn ghost icon xs" onClick={() => setQ('')} aria-label={t('Clear search')}><Icon name="x" size={16} /></button>}
               <button class="btn ghost icon sm" onClick={camera} title={t('Scan with camera (F3)')} aria-label={t('Scan with camera')}><Icon name="camera" size={19} /></button>

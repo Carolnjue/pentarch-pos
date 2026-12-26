@@ -132,7 +132,7 @@ export function Avatar({ name = '?', size, color }) {
 
 export function SearchBox({ value, onValue, placeholder, autofocus, inputRef, onKeyDown, class: c }) {
   return (
-    <div class={'input-wrap ' + (c || '')} style={{ minWidth: '220px', flex: 1 }}>
+    <div class={'input-wrap ' + (c || '')} style={{ minWidth: 'min(260px, 100%)', flex: 1 }}>
       <Icon name="search" size={18} />
       <input ref={inputRef} class="input" type="search" value={value} placeholder={placeholder || t('Search')} onInput={(e) => onValue(e.target.value)} autoFocus={autofocus} onKeyDown={onKeyDown} aria-label={placeholder || t('Search')} />
     </div>

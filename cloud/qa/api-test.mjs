@@ -79,16 +79,13 @@ console.log('Pentarch POS Cloud — API test against', BASE);
 php('sql', 'DELETE FROM {p}rate_limits');
 settings({ rate_register: 1000, rate_login: 1000, rate_booking: 1000 });
 
-await test('GET /public/config returns trial days, prices and contact', async () => {
+const PRICE_KEY = /price|monthly|yearly|package|setup_only|counter_kit|extra_till|amount/i;
+const priceKeys = (o, p = '') => Object.entries(o || {}).flatMap(([k, v]) => [...(PRICE_KEY.test(k) && !/^agent_commission/.test(p) ? [p + k] : []), ...(v && typeof v === 'object' && !Array.isArray(v) ? priceKeys(v, p + k + '.') : [])]);
+await test('GET /public/config (anonymous) returns trial days and contact but no Pentarch price fields', async () => {
   const r = await api('GET', '/public/config');
   assert.equal(r.status, 200);
   assert.equal(r.body.trial_days, 30);
-  assert.equal(r.body.prices.software_monthly, 1200);
-  assert.equal(r.body.prices.software_yearly, 12000);
-  // plugin defaults (Pentarch POS → Settings → Prices)
-  assert.equal(r.body.prices.package_complete_till, 69900);
-  assert.equal(r.body.prices.counter_kit, 21900);
-  assert.equal(r.body.prices.extra_till, 44900);
+  assert.deepEqual(priceKeys(r.body), [], 'anonymous callers must not see prices');
   assert.equal(r.body.whatsapp, '254729455912');
   assert.match(r.headers.get('cache-control'), /no-store/);
   assert.equal(r.headers.get('x-litespeed-cache-control'), 'no-cache');
@@ -136,6 +133,15 @@ await test('POST /auth/login: wrong password 401, correct gives a second device'
   S.A2 = r.body;
 });
 
+await test('GET /public/config with a device token (billing panel) includes the prices', async () => {
+  const r = await api('GET', '/public/config', undefined, S.A.device_token);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.prices.software_monthly, 1200);
+  assert.equal(r.body.prices.software_yearly, 12000);
+  assert.equal(r.body.prices.package_complete_till, 69900);
+  const bad = await api('GET', '/public/config', undefined, 'ppd_' + '0'.repeat(64));
+  assert.equal(bad.status, 200); assert.equal(bad.body.prices, undefined, 'a revoked or unknown token is anonymous');
+});
 await test('GET /licence requires a token and returns full shape', async () => {
   assert.equal((await api('GET', '/licence')).status, 401);
   assert.equal((await api('GET', '/licence', undefined, 'ppd_' + 'f'.repeat(64))).status, 401);
@@ -379,6 +385,12 @@ await test('Admin approves agent in wp-admin (admin-post) → approval email', a
   const r = await api('GET', '/agents/me', undefined, S.agent.token);
   assert.equal(r.body.agent.status, 'active');
   assert.ok(r.body.stats.leads_by_stage);
+});
+
+await test('GET /public/config with an agent token (agent portal) includes the prices', async () => {
+  const r = await api('GET', '/public/config', undefined, S.agent.token);
+  assert.equal(r.body.prices.software_monthly, 1200);
+  assert.ok(r.body.agent_commission.software_rate > 0);
 });
 
 const L1 = rid('L'), L2 = rid('L'), L3 = rid('L');

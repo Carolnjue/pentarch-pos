@@ -177,8 +177,9 @@ await step('Lead detail and settings save round-trip', async () => {
   await page.fill('input[name="s[software_monthly]"]', '1250');
   await page.click('.ppc-savebar button');
   await page.waitForSelector('.ppc-flash--success');
+  // the new price reaches signed-in tills (GET /licence pay block); anonymous callers never see prices
   const cfg = await fetch(BASE + '/wp-json/pentarch-pos/v1/public/config').then((r) => r.json());
-  assert.equal(cfg.prices.software_monthly, 1250);
+  assert.equal(cfg.prices, undefined);
   assert.equal(cfg.paybill, '247247');
   await page.fill('input[name="s[software_monthly]"]', '1200');
   await page.click('.ppc-savebar button');
