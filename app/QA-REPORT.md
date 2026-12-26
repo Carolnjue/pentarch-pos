@@ -1,5 +1,41 @@
 # Pentarch POS app — QA report
 
+## Fourth pass: eTIMS gaps closed, month-end, accountant, Kiswahili cashier (1.4.0, 26 Dec 2026)
+
+**Results**
+- **`qa/scripts/run-all.sh`:** 194 steps passed, 0 failed. It ran unit tests, i18n, every flow including `flows-etims`, `personas` and the new `personas-r4`, perf, and the visual passes in English and Kiswahili at desk, touch and phone sizes.
+  - The real WordPress cloud (:8080) was not running, so the real-cloud sync and onboarding runs were skipped.
+  - The v1 database upgrade test was skipped because `OLD_DIST` was not set.
+- **Unit tests:** 51/51. New in this pass:
+  - `etims-purchases-reports.test.mjs`: receipt labels, purchase, import and credit-after-purchase payloads, a fake-KRA round trip, and X/Z fields against hand-worked figures, PLU and reconciliation.
+  - `bridge-installer.test.mjs`: installer files, the service name, CRLF line endings, and live-site CORS.
+  - COPY checks in `escpos-golden.test.mjs`.
+- **Kiswahili:** 3,051/3,051 strings.
+- **`flows-etims`:** 14/14 steps (the full run had 13; the phone-width step was added afterwards and passed in three separate re-runs on the final build). New steps:
+  - a reprint is marked COPY and logged with its amount;
+  - a supplier invoice from KRA is confirmed: stock goes up by 24 and KRA records the purchase (regTyCd A) and stock 02;
+  - a customs import is approved (stock 01) and another rejected;
+  - the X report shows every §15 field; a Z report is run, printed and stored as Z No. 1, and the next X starts after it;
+  - the reconciliation and PLU reports work;
+  - an accountant with her own PIN exports the reconciliation to Excel and has no *Run Z* button;
+  - From KRA, the X report and the reconciliation fit a 390 px phone without sideways scrolling.
+- **`personas-r4`:** 8/8 steps.
+  - The owner's month-end pack has 22 sheets and builds in about 250 ms.
+  - There are no Pentarch prices on the welcome screen or in the demo.
+  - The accountant's pack leaves out the owner-only P&L, and the accountant cannot sell.
+  - A new cashier works a first day in Kiswahili with no English strings left on screen.
+- **`redesign.mjs`** at 1440 and 390: all steps passed.
+- **PHP proxy:** 14/14, including supplier invoices and imports through the proxy.
+
+**Fixed in this pass**
+- **Local Bridge:** its default allowed sites did not include `pentarchsystemssolutions.co.ke` or `pentarchcommunications.com`, where the app is served. A till using the bridge from those addresses would have been refused. Both are now included.
+- **Printing a sale twice:** the second print (for example *P* on the done screen after auto-print) came out as a second NORMAL receipt. It is now a COPY.
+- **Shift close:** the discount figure showed as a bare number ("Punguzo 21.25"). It now reads "Discounts given: KES 21.25".
+- **Sales & receipts:** *New sale* showed for roles that cannot sell (accountant). It is now hidden for them.
+- **eTIMS PIN:** a business that set up eTIMS without entering its KRA PIN printed no PIN on receipts and reports. Initialising eTIMS now fills it in.
+- **Reconciliation:** a void after signing now appears as its own credit-note row, so the totals match the KPIs.
+
+
 ## Third pass — eTIMS sandbox, ESC/POS golden files, persona review (1.3.0, 26 Dec 2026)
 
 - `qa/scripts/run-all.sh` (unit, i18n, every flow, perf, visual EN + SW at desk/touch/phone): **180 steps passed, 0 failed**.

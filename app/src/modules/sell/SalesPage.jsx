@@ -13,6 +13,7 @@ import { navigate } from '../../router.js';
 import { can } from '../../auth/permissions.js';
 import { requirePerm } from '../../auth/override.jsx';
 import { voidSale } from '../../core/sales.js';
+import { audit } from '../../db/repo.js';
 import { methodLabel, dt, receiptHtml } from '../../print/templates.js';
 import { receiptCtx, printReceipt, previewReceipt, whatsappReceipt, smsReceipt, previewInvoice } from './receipt.js';
 import { openReturn } from './ReturnDialog.jsx';
@@ -21,6 +22,14 @@ import { t, tn } from '../../i18n/index.js';
 
 const STATUS = { completed: ['ok', 'Completed'], void: ['bad', 'Void'], returned: ['warn', 'Returned'], partial_return: ['warn', 'Part returned'] };
 export const StatusBadge = ({ s }) => <Badge tone={STATUS[s]?.[0]}>{t(STATUS[s]?.[1] || s)}</Badge>;
+
+async function reprintReturn(r, sale) {
+  const [{ returnSlipHtml }, { previewPrint }] = await Promise.all([import('../../print/templates.js'), import('../../ui/printpreview.jsx')]); // loaded on demand
+  const fresh = (await db().returns.get(r.id)) || r;
+  const ctx = await receiptCtx(sale, { copy: true });
+  await audit('receipt.reprint', 'returns', fresh.id, { no: sale.no + '-R', total: fresh.total, credit: true });
+  previewPrint(await returnSlipHtml(fresh, (await db().sales.get(sale.id)) || sale, ctx), { title: t('Return slip'), paper: S.settings.value.receipt_width || 80 });
+}
 
 export default function SalesPage() {
   const [range, setRange] = useState({ preset: 'today', ...rangeFor('today') });
@@ -42,7 +51,7 @@ export default function SalesPage() {
   const ok = shown.filter((s) => s.status !== 'void');
   return (
     <div class="page">
-      <PageHeader title={t('Sales & receipts')} sub={t('Tap a receipt to print it again, send it, or return items.')} actions={<Btn variant="primary" icon="cart" onClick={() => navigate('/sell')}>{t('New sale')}</Btn>} />
+      <PageHeader title={t('Sales & receipts')} sub={t('Tap a receipt to print it again, send it, or return items.')} actions={can('sell.use') && <Btn variant="primary" icon="cart" onClick={() => navigate('/sell')}>{t('New sale')}</Btn>} />
       <div class="row wrap mb" style={{ gap: '8px' }}>
         <DateRange value={range} onValue={setRange} />
       </div>
@@ -142,7 +151,7 @@ export function SaleDetail({ params }) {
           {rets.length > 0 && (
             <div class="card">
               <div class="card-h"><h3>{t('Returns')}</h3></div>
-              {rets.map((r) => <div class="list-item"><Icon name="undo" /><div class="grow"><b>{r.lines.map((l) => `${l.qty} × ${l.name}`).join(', ')}</b><div class="small mute">{dt(r.created_at)} · {r.reason} · {r.refund.map((f) => methodLabel(f.method)).join(', ')}</div></div><b class="mono down">-{kes(r.total)}</b></div>)}
+              {rets.map((r) => <div class="list-item"><Icon name="undo" /><div class="grow"><b>{r.lines.map((l) => `${l.qty} × ${l.name}`).join(', ')}</b><div class="small mute">{dt(r.created_at)} · {r.reason} · {r.refund.map((f) => methodLabel(f.method)).join(', ')}</div></div><b class="mono down">-{kes(r.total)}</b><Btn size="sm" icon="print" title={t('Reprint credit note')} onClick={() => reprintReturn(r, s)}>{t('Reprint')}</Btn></div>)}
             </div>
           )}
           {s.status === 'void' && <div class="callout bad"><Icon name="ban" /><div><b>{t('Voided')}</b> — {s.void_reason} · {users.find((u) => u.id === s.void_by)?.name}</div></div>}

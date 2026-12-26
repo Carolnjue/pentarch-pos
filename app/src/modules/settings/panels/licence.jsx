@@ -41,8 +41,7 @@ export default function LicencePanel() {
 
   if (S.isDemo.value) return (
     <Panel title={t('Licence & billing')}>
-      <div class="callout"><Icon name="info" /><div><b>{t('This is the demo')}</b><div>{t('The demo has no licence. Start a free 30-day trial to use Pentarch POS with your own business.')}</div></div></div>
-      <PriceCards P={P} />
+      <div class="callout"><Icon name="info" /><div><b>{t('This is the demo')}</b><div>{t('The demo has no licence. Start a free 30-day trial to use Pentarch POS with your own business. Plans and payment details appear here once your business is set up.')}</div></div></div>
       <div class="row gap-s mt"><Btn variant="primary" onClick={() => exitDemo({ trial: true })}>{t('Start free trial')}</Btn><a class="btn" href={wa} target="_blank" rel="noopener"><Icon name="whatsapp" />{t('Talk to Pentarch')}</a></div>
     </Panel>
   );

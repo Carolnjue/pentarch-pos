@@ -16,6 +16,7 @@ export default {
     { key: 'reports.pnl', label: 'Profit & loss (with expenses)', group: 'Reports', roles: ['owner'] },
     { key: 'reports.stock', label: 'Stock reports', group: 'Reports', roles: ['owner', 'manager', 'accountant', 'stock'] },
     { key: 'reports.purchases', label: 'Purchases & supplier reports', group: 'Reports', roles: ['owner', 'manager', 'accountant', 'stock'] },
+    { key: 'etims.z', label: 'Run the KRA eTIMS Z report', group: 'Reports', roles: ['owner', 'manager'] },
     { key: 'reports.exceptions', label: 'Discounts, voids & returns report', group: 'Reports', roles: ['owner', 'manager', 'accountant'] }
   ],
   routes: [
@@ -31,6 +32,8 @@ export default {
     { id: 'rep.stock', label: 'Stock value report', icon: 'layers', run: () => navigate('/reports/stock'), perm: 'reports.stock', keywords: 'valuation inventory stoki' },
     { id: 'rep.aging', label: 'Debtors aging', icon: 'credit', run: () => navigate('/reports/aging'), perm: 'reports.view', keywords: 'madeni debt owe credit' },
     { id: 'rep.exceptions', label: 'Voids, discounts & returns', icon: 'shield', run: () => navigate('/reports/exceptions'), perm: 'reports.exceptions', keywords: 'theft exceptions anti-theft' },
+    { id: 'rep.etimsx', label: 'eTIMS daily report (X / Z)', icon: 'receipt', run: () => navigate('/reports/etims-x'), perm: 'reports.view', keywords: 'kra etims z report x report daily close day' },
+    { id: 'rep.etimsrecon', label: 'eTIMS reconciliation', icon: 'check', run: () => navigate('/reports/etims-recon'), perm: 'reports.view', keywords: 'kra etims reconcile books accountant cu invoice' },
     { id: 'rep.audit', label: 'Activity log', icon: 'history', run: () => navigate('/reports/audit'), perm: 'audit.view', keywords: 'audit log who' }
   ]
 };

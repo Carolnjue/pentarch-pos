@@ -68,7 +68,10 @@ export async function poReceived(poId) {
  * moving-average cost, optional new selling prices, payment on delivery and PO status.
  * lines: [{product_id, qty (base units), cost (cents per base unit), batch_no, expiry, serials[], pack, price}]
  */
-export async function receiveGoods({ supplier_id, po_id = null, supplier_invoice_no = '', lines, extra_costs = [], paid = 0, pay_method = 'cash', pay_ref = '', note = '', from_drawer = false }) {
+// KRA eTIMS: deliveries and returns to suppliers are reported as purchases when eTIMS is on (not in the demo)
+const etimsOn = () => !S.isDemo?.value && ['oscu', 'vscu'].includes(S.settings.value.etims?.mode) && !!S.settings.value.etims?.initialised_at;
+
+export async function receiveGoods({ supplier_id, po_id = null, supplier_invoice_no = '', lines, extra_costs = [], paid = 0, pay_method = 'cash', pay_ref = '', note = '', from_drawer = false, etims }) {
   const clean = lines.filter((l) => l.product_id && l.qty > 0).map((l) => ({ ...l, qty: r3(l.qty), cost: Math.round(l.cost || 0) }));
   if (!clean.length) throw new Error('no lines');
   const extraTotal = extra_costs.reduce((s, x) => s + (x.amount || 0), 0);
@@ -103,13 +106,13 @@ export async function receiveGoods({ supplier_id, po_id = null, supplier_invoice
         if (l.qty > serials.length) moves.push({ ...base, qty: r3(l.qty - serials.length) });
       } else moves.push({ ...base, qty: l.qty, batch_no: l.batch_no || undefined, expiry: l.expiry || undefined });
       if (l.batch_no) await save('batches', { product_id: p.id, branch_id: bid, batch_no: l.batch_no, expiry: l.expiry || '', qty_received: l.qty, grn_id: id }, { silent: true });
-      outLines.push({ product_id: p.id, name: p.name, qty: l.qty, cost: l.cost, unit_cost: unit, batch_no: l.batch_no || '', expiry: l.expiry || '', serials, ...(l.pack ? { pack: l.pack } : {}) });
+      outLines.push({ product_id: p.id, name: p.name, unit: p.unit, qty: l.qty, cost: l.cost, unit_cost: unit, batch_no: l.batch_no || '', expiry: l.expiry || '', serials, ...(l.pack ? { pack: l.pack } : {}), ...(l.spplr_item_cd ? { spplr_item_cd: l.spplr_item_cd, spplr_item_cls: l.spplr_item_cls, spplr_item_nm: l.spplr_item_nm } : {}) });
     }
     const total = subtotal + extraTotal;
     const payNow = Math.max(0, Math.min(paid, total));
     await addMoves(moves);
     await saveMany('products', [...prodUpd.values()].map(({ _inQty, ...p }) => p), { silent: false });
-    grn = await save('goods_received', { id, kind: 'receipt', supplier_id, branch_id: bid, po_id, no, supplier_invoice_no, lines: outLines, subtotal, extra_costs, total, paid: payNow, note, user_id: repoContext().user_id },
+    grn = await save('goods_received', { id, kind: 'receipt', supplier_id, branch_id: bid, po_id, no, supplier_invoice_no, lines: outLines, subtotal, extra_costs, total, paid: payNow, pay_method, note, user_id: repoContext().user_id, etims: etims !== undefined ? etims : etimsOn() ? { status: 'queued' } : null },
       { audit: { action: 'purchase.receive', details: { no, supplier_id, total, items: outLines.length, invoice: supplier_invoice_no } } });
     if (payNow > 0) await recordPayment({ supplier_id, amount: payNow, method: pay_method, ref: pay_ref, note: 'Paid on delivery ' + no, allocations: [{ grn_id: id, amount: payNow }], from_drawer });
     for (const a of priceAudits) await audit('price.change', 'products', a.product_id, { ...a, via: no });
@@ -178,11 +181,11 @@ export async function returnToSupplier({ supplier_id, lines, reason = '', note =
         const alloc = l.batch_no ? [{ batch_no: l.batch_no, expiry: l.expiry || '', qty }] : fefo(await batchBalances(p.id, bid), qty);
         for (const a of alloc) moves.push({ ...base, qty: -a.qty, batch_no: a.batch_no || undefined, expiry: a.expiry || undefined });
       } else moves.push({ ...base, qty: -qty });
-      outLines.push({ product_id: p.id, name: p.name, qty: -qty, cost, batch_no: l.batch_no || '', serials });
+      outLines.push({ product_id: p.id, name: p.name, unit: p.unit, qty: -qty, cost, batch_no: l.batch_no || '', serials });
     }
     if (!outLines.length) throw new Error('no lines');
     await addMoves(moves);
-    doc = await save('goods_received', { id, kind: 'return', supplier_id, branch_id: bid, po_id: null, grn_id, no, supplier_invoice_no: '', lines: outLines, subtotal: -total, extra_costs: [], total: -total, paid: 0, reason, note, user_id: repoContext().user_id },
+    doc = await save('goods_received', { id, kind: 'return', supplier_id, branch_id: bid, po_id: null, grn_id, no, supplier_invoice_no: '', lines: outLines, subtotal: -total, extra_costs: [], total: -total, paid: 0, reason, note, user_id: repoContext().user_id, etims: etimsOn() ? { status: 'queued' } : null },
       { audit: { action: 'purchase.return', details: { no, supplier_id, total, reason } } });
     if (refund > 0) await recordPayment({ supplier_id, amount: -Math.min(refund, total), method: refund_method, note: 'Refund for ' + no });
   });

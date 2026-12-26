@@ -26,10 +26,12 @@ export const GROUPS = () => [
   { id: 'purchases', label: t('Purchases & suppliers'), icon: 'truck' },
   { id: 'customers', label: t('Customers'), icon: 'users' },
   { id: 'cash', label: t('Cash & expenses'), icon: 'wallet' },
-  { id: 'staff', label: t('Staff & security'), icon: 'shield' }
+  { id: 'staff', label: t('Staff & security'), icon: 'shield' },
+  { id: 'etims', label: t('KRA eTIMS'), icon: 'shield' }
 ];
 
 // ---------- helpers ----------
+const etimsShown = () => !S.isDemo?.value && ['oscu', 'vscu'].includes(S.settings.value.etims?.mode) && !!S.settings.value.etims?.initialised_at;
 const col = (kind) => (key, label, o = {}) => ({ key, label, kind, num: !['text', 'date', 'datetime'].includes(kind), ...o });
 const T = col('text'), M = col('money'), I = col('int'), Q = col('qty'), P = col('pct'), Dt = col('date'), DT = col('datetime');
 const sumOf = (rows, k) => rows.reduce((a, r) => a + (typeof k === 'function' ? k(r) : r[k] || 0), 0);
@@ -556,8 +558,115 @@ export const REPORTS = [
         empty: !rows.length && !ctx.user && !ctx.action && !ctx.q && { icon: 'shield', title: t('Nothing recorded in this period'), text: t('Sign-ins, voids, discounts, price changes, stock adjustments and settings changes are recorded automatically.') }
       };
     }
+  },
+  // ---------- KRA eTIMS (TIS spec §15–18) — shown once eTIMS is connected ----------
+  {
+    id: 'etims-x', nobranch: true, noprint: true, group: 'etims', icon: 'receipt', title: 'eTIMS daily report (X / Z)', desc: 'Everything since the last Z report of this till, in KRA’s X/Z format. Run the Z at the end of the day.', perm: 'reports.view', show: etimsShown,
+    async run() {
+      const { xReport, zReports } = await import('../../core/etimsReports.js');
+      const rep = await xReport();
+      const last = (await zReports())[0];
+      const res = dailyResult(rep);
+      res.sentence = last ? t('Since Z report {n} ({d}).', { n: last.no, d: new Date(last.at).toLocaleString('en-KE') }) + ' ' + res.sentence : t('No Z report yet on this till: this covers everything since eTIMS was set up.') + ' ' + res.sentence;
+      res.actions = [
+        { label: t('Print X report'), icon: 'print', run: () => printDaily(rep) },
+        can('etims.z') && { label: t('Run Z report'), icon: 'lock', variant: 'primary', testid: 'run-z', run: async () => {
+          const { confirm } = await import('../../ui/overlay.jsx');
+          if (!(await confirm({ title: t('Run the Z report now?'), message: t('It closes the eTIMS day for this till: the report is numbered and kept, and the next one starts from now. Shifts are not affected.'), ok: t('Run Z report') }))) return;
+          const { runZ } = await import('../../core/etimsReports.js');
+          const z = await runZ();
+          await printDaily(z);
+        } }
+      ].filter(Boolean);
+      return res;
+    }
+  },
+  {
+    id: 'etims-z', nobranch: true, group: 'etims', icon: 'history', title: 'Z report history', desc: 'Every Z report of every till, with its number and totals. Tap one to print it again.', perm: 'reports.view', range: true, preset: 'lastmonth', show: etimsShown,
+    async run(ctx) {
+      const { zReports } = await import('../../core/etimsReports.js');
+      const rows = (await zReports({ all: true })).filter((z) => z.at >= ctx.from && z.at < ctx.to).map((z) => ({ ...z, sales: z.ns.total + z.ts.total, credits: z.nc.total + z.tc.total, count: z.ns.count + z.ts.count, till: z.device_name || '' }));
+      return {
+        sentence: rows.length ? tn(rows.length, '{n} Z report in this period.', '{n} Z reports in this period.') : '',
+        kpis: [{ label: t('Z reports'), value: rows.length, kind: 'int' }, { label: t('Sales'), value: sumOf(rows, 'sales'), kind: 'money' }, { label: t('Credit notes'), value: sumOf(rows, 'credits'), kind: 'money' }],
+        charts: [],
+        tables: [{ title: t('Z reports'), columns: [I('no', t('Z No.')), T('till', t('Till')), DT('from', t('From'), { hideMobile: true }), DT('at', t('Run at')), I('count', t('Receipts')), M('sales', t('Sales')), M('credits', t('Credit notes'))], rows, rowClick: (z) => printDaily(z),
+          foot: { no: null, till: t('Total'), count: sumOf(rows, 'count'), sales: sumOf(rows, 'sales'), credits: sumOf(rows, 'credits') } }],
+        empty: !rows.length && { icon: 'history', title: t('No Z reports in this period'), text: t('Run the Z report at the end of each trading day from eTIMS daily report (X / Z).') }
+      };
+    }
+  },
+  {
+    id: 'etims-plu', nobranch: true, group: 'etims', icon: 'box', title: 'eTIMS PLU report', desc: 'Every item sold in the period with its KRA item code, price, tax rate, quantity and stock left.', perm: 'reports.view', range: true, show: etimsShown,
+    async run(ctx) {
+      const { pluReport } = await import('../../core/etimsReports.js');
+      const rows = await pluReport(ctx.from, ctx.to);
+      return {
+        sentence: rows.length ? tn(rows.length, '{n} item sold in this period.', '{n} items sold in this period.') : '',
+        kpis: [{ label: t('Items'), value: rows.length, kind: 'int' }, { label: t('Sales'), value: sumOf(rows, 'amount'), kind: 'money' }, { label: t('Without a KRA item code'), value: rows.filter((r) => !r.item_cd).length, kind: 'int', tone: rows.some((r) => !r.item_cd) ? 'warn' : '' }],
+        charts: [],
+        note: t('Items without a KRA item code have not been sent to KRA yet; they get one with their first signed sale.'),
+        tables: [{ title: t('Items'), big: true, columns: [T('item_cd', t('KRA item code'), { text: (r) => r.item_cd || '—', render: (r) => r.item_cd ? <span class="mono small">{r.item_cd}</span> : <span class="mute">—</span> }), T('name', t('Item')), M('price', t('Unit price'), { hideMobile: true }), T('taxl', t('Tax rate'), { get: (r) => r.tax + ' ' + r.rate + '%', text: (r) => r.tax + ' ' + r.rate + '%' }), Q('qty', t('Quantity sold')), M('amount', t('Amount'), { hideMobile: true }), Q('remaining', t('Stock left'))], rows,
+          foot: { item_cd: '', name: t('Total'), qty: sumOf(rows, 'qty'), amount: sumOf(rows, 'amount') } }],
+        empty: !rows.length && { icon: 'box', title: t('No items sold in this period'), text: t('Choose a longer period above.') }
+      };
+    }
+  },
+  {
+    id: 'etims-recon', nobranch: true, group: 'etims', icon: 'check', title: 'eTIMS reconciliation', desc: 'Your books against what KRA signed: every sale, credit note and purchase, and each one that still differs.', perm: 'reports.view', range: true, preset: 'lastmonth', show: etimsShown,
+    async run(ctx) {
+      const { reconReport } = await import('../../core/etimsReports.js');
+      const r = await reconReport(ctx.from, ctx.to);
+      const ST = { signed: ['ok', t('Signed')], queued: ['warn', t('Waiting')], retry: ['warn', t('Retrying')], error: ['bad', t('Needs attention')], off: ['', t('Not sent (eTIMS was off)')] };
+      const KIND = { sale: t('Sale'), credit: t('Credit note'), purchase: t('Purchase'), purchase_return: t('Return to supplier') };
+      const cols = [DT('at', t('Date')), T('kindl', t('Document'), { get: (d) => KIND[d.kind], text: (d) => KIND[d.kind] }), T('no', t('Number')), T('cu', t('CU invoice no.'), { text: (d) => d.cu || '—', render: (d) => d.cu ? <span class="mono small">{d.cu}</span> : <span class="mute">—</span> }), M('books', t('In your books')), M('kra', t('Signed by KRA')),
+        T('statusl', t('Status'), { get: (d) => ST[d.status]?.[1], text: (d) => ST[d.status]?.[1] + (d.note ? ' — ' + d.note : ''), render: (d) => <span><Badge tone={ST[d.status]?.[0]}>{ST[d.status]?.[1]}</Badge>{d.note && <span class="small mute"> {d.note}</span>}</span> })];
+      const open = (d) => navigate(d.kind === 'sale' ? '/sales/' + d.id : d.kind.startsWith('purchase') ? '/purchasing/grn/' + d.id : '/sales');
+      const sales = r.docs.filter((d) => d.kind === 'sale' || d.kind === 'credit');
+      return {
+        sentence: !r.docs.length ? '' : r.diff === 0 && !r.gaps.length ? t('Your books and KRA agree for this period: {v}.', { v: money(r.books) }) : t('{n} documents differ. KRA has {k}; your books have {b} — a difference of {d}.', { n: r.gaps.length, k: money(r.kra), b: money(r.books), d: money(r.diff) }),
+        kpis: [{ label: t('Sales in your books (net of credit notes)'), value: r.books, kind: 'money' }, { label: t('Signed by KRA'), value: r.kra, kind: 'money' }, { label: t('Difference'), value: r.diff, kind: 'money', tone: r.diff ? 'down' : 'up', hero: true }, { label: t('Documents to follow up'), value: r.gaps.length, kind: 'int' }],
+        charts: [],
+        note: t('Export this report to Excel and match the CU invoice numbers with the eTIMS taxpayer portal. Documents waiting are sent automatically when the till is online.'),
+        tables: [
+          { title: t('To follow up'), columns: cols, rows: r.gaps, rowClick: open, empty: <div class="card-b mute">{t('Nothing to follow up: every document was signed by KRA.')}</div> },
+          { title: t('Sales and credit notes'), big: true, columns: cols, rows: sales, rowClick: open, foot: { at: null, kindl: t('Total'), books: sumOf(sales, 'books'), kra: sumOf(sales, 'kra') } },
+          { title: t('Purchases'), columns: cols, rows: r.purchases, rowClick: open, foot: { at: null, kindl: t('Total'), books: sumOf(r.purchases, 'books'), kra: sumOf(r.purchases, 'kra') } }
+        ],
+        empty: !r.docs.length && { icon: 'check', title: t('No documents in this period'), text: t('Choose a longer period above.') }
+      };
+    }
   }
 ];
+async function printDaily(rep) {
+  const [{ etimsDailyHtml }, { previewPrint }] = await Promise.all([import('../../print/templates.js'), import('../../ui/printpreview.jsx')]);
+  return previewPrint(etimsDailyHtml(rep, { settings: S.settings.value }), { title: rep.kind === 'Z' ? t('Z report {n}', { n: rep.no }) : t('X report'), paper: S.settings.value.receipt_width || 80 });
+}
+/** X/Z summary on screen: the §15 fields as a list, tax by rate, payments and groups (also exported to Excel). */
+function dailyResult(rep) {
+  const L = rep.label;
+  const fields = [
+    [t('Trade name and PIN'), rep.trade_name + ' · ' + (rep.pin || '—')], [t('Report'), rep.kind === 'Z' ? 'Z ' + rep.no : 'X'], ['TIS', rep.tis], ['CU ID', rep.cu || '—'],
+    [t('From'), rep.from ? new Date(rep.from).toLocaleString('en-KE') : '—'], [t('To'), new Date(rep.to).toLocaleString('en-KE')],
+    [`${t('Sales')} NS`, `${rep.ns.count} · ${kes(rep.ns.total)}`], [`${t('Credit notes')} NC`, `${rep.nc.count} · ${kes(rep.nc.total)}`],
+    [`${t('Training')} TS / TC`, `${rep.ts.count} · ${kes(rep.ts.total)} / ${rep.tc.count} · ${kes(rep.tc.total)}`], [`${t('Copies')} CS / CC`, `${rep.copies.count} · ${kes(rep.copies.total)}`], [`${t('Proforma')} PS`, `${rep.proforma.count} · ${kes(rep.proforma.total)}`],
+    [t('Opening deposit'), kes(rep.opening_deposit)], [t('Items sold'), String(rep.items_sold)], [t('Discounts'), kes(rep.discounts)],
+    ...rep.reductions.map((x) => [t(x.label), `${x.count} · ${kes(x.amount)}`]), [t('Incomplete sales (held / open tabs)'), String(rep.incomplete)], [t('Not yet signed by KRA'), `${rep.unsigned.count} · ${kes(rep.unsigned.total)}`]
+  ].map(([label, value], i) => ({ id: i, label, value }));
+  const salesTot = rep.ns.total + rep.ts.total, cnTot = rep.nc.total + rep.tc.total;
+  return {
+    sentence: rep.training ? t('Sandbox: receipts are training receipts (TS / TC), not official.') : '',
+    kpis: [{ label: `${t('Sales')} ${L.sale}`, value: salesTot, kind: 'money', sub: tn(rep.ns.count + rep.ts.count, '{n} receipt', '{n} receipts') }, { label: `${t('Credit notes')} ${L.credit}`, value: cnTot, kind: 'money', sub: tn(rep.nc.count + rep.tc.count, '{n} credit note', '{n} credit notes') }, { label: t('Copies printed'), value: rep.copies.count, kind: 'int' }, { label: t('Not yet signed by KRA'), value: rep.unsigned.count, kind: 'int', tone: rep.unsigned.count ? 'warn' : '' }],
+    charts: [],
+    tables: [
+      { title: rep.kind + ' ' + t('report'), columns: [T('label', t('Item')), T('value', t('Value'))], rows: fields },
+      { title: t('Tax by rate'), columns: [T('code', t('Tax'), { get: (x) => x.code + ' ' + x.rate + '%', text: (x) => x.code + ' ' + x.rate + '%' }), M('sale_taxable', `${L.sale} ${t('taxable')}`), M('sale_tax', `${L.sale} ${t('tax')}`), M('credit_taxable', `${L.credit} ${t('taxable')}`), M('credit_tax', `${L.credit} ${t('tax')}`)], rows: rep.tax.map((x) => ({ ...x, id: x.code })),
+        foot: { code: t('Total'), sale_taxable: sumOf(rep.tax, 'sale_taxable'), sale_tax: sumOf(rep.tax, 'sale_tax'), credit_taxable: sumOf(rep.tax, 'credit_taxable'), credit_tax: sumOf(rep.tax, 'credit_tax') } },
+      { title: t('Means of payment'), columns: [T('name', t('Method')), M('ns', L.sale), M('nc', L.credit)], rows: rep.payments.map((p) => ({ ...p, id: p.method, name: methodLabel(p.method) })) },
+      { title: t('Sales by group'), columns: [T('name', t('Group')), M('total', t('Sales'))], rows: rep.groups.map((g) => ({ ...g, id: g.name })) }
+    ]
+  };
+}
 export const reportById = (id) => REPORTS.find((r) => r.id === id);
 
 // ---------- labels ----------

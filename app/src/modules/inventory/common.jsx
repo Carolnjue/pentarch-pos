@@ -42,13 +42,15 @@ export function StockTabs({ active }) {
   return <Tabs value={active} onValue={navigate} tabs={tabs} />;
 }
 /** Sub-navigation of the Purchases area. */
+const etimsOn = () => !S.isDemo?.value && ['oscu', 'vscu'].includes(S.settings.value.etims?.mode) && !!S.settings.value.etims?.initialised_at;
 export function BuyTabs({ active }) {
   const tabs = [
     { value: '/purchasing', label: t('Deliveries'), icon: 'truck' },
     { value: '/purchasing/orders', label: t('Purchase orders'), icon: 'file' },
     { value: '/purchasing/suppliers', label: t('Suppliers'), icon: 'store' },
     can('purchasing.pay') && { value: '/purchasing/payments', label: t('Payments'), icon: 'wallet' },
-    { value: '/purchasing/returns', label: t('Returns to supplier'), icon: 'undo' }
+    { value: '/purchasing/returns', label: t('Returns to supplier'), icon: 'undo' },
+    etimsOn() && { value: '/purchasing/kra', label: t('From KRA eTIMS'), icon: 'shield' }
   ].filter(Boolean);
   return <Tabs value={active} onValue={navigate} tabs={tabs} />;
 }

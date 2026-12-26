@@ -61,3 +61,6 @@
   .rpt-home .page-h .actions { width: 100%; }
 }
 @media print { .rpt-filters, .rpt-more { display: none; } }
+
+.rpt-pack { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 18px; }
+.rpt-pack .grow { min-width: 220px; flex: 1 1 260px; }

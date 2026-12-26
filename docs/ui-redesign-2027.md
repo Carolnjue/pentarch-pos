@@ -250,3 +250,37 @@ No new product areas. What changed, by persona:
 - Printer test page and byte-level golden receipts for 58 and 80 mm; network printers (TCP 9100) through the Pentarch
   Local Bridge alongside WebUSB and Web Serial.
 
+## 8. Fourth pass: closing the eTIMS gaps (1.4.0)
+
+No new product areas. This pass closes the gaps listed in `docs/etims.md` and fixes friction found in three reviews.
+
+**Minimart owner at month-end**
+- Reports home now has a **Month-end pack** (last month or this month). One Excel workbook holds:
+  - P&L, sales, payments, VAT, expenses and stock;
+  - debtors, creditors, purchases and voids;
+  - and, once eTIMS is connected, the eTIMS reconciliation and Z history.
+
+  It builds in well under a second on the demo's month of sales.
+- The demo's Licence page no longer shows Pentarch prices. Nothing public or on the welcome screen does. Real customers still see billing.
+
+**Accountant reconciling eTIMS against the books**
+- The **eTIMS reconciliation** report lists, for each document:
+  - its amount in the books and the amount KRA signed;
+  - its CU number and status;
+  - a list of everything still to follow up, ready for Excel.
+- X/Z/PLU reports in KRA's format. The Z is numbered per till and kept as a record.
+- An accountant cannot run the Z; owners and managers can.
+- *New sale* is hidden on Sales & receipts for roles that cannot sell.
+
+**New cashier on her first day, in Kiswahili**
+- Shift open, scan, F4 + Enter, reprint (marked COPY), price check and close shift all run in Kiswahili. No English string is left on screen.
+- The close-shift summary now says "Discounts given: KES …" instead of a bare number.
+
+**eTIMS and printing**
+- **Supplier invoices and customs imports** sent to the business's KRA PIN appear under Purchases → From KRA eTIMS. Staff confirm them into stock, or approve or reject import lines.
+- **Deliveries and returns to suppliers** are reported to KRA as purchases.
+- **Reprints and extra copies** are marked COPY (CS/CC) under TIS §11.
+- **Credit-note slips** carry their own SCU block and can be reprinted.
+- **Local Bridge installer** for Windows: a double-click `install.bat` sets it up as a service that starts with Windows, with no tray icon and a plain-language README for shop staff.
+- **Local Bridge origins:** the bridge's default allowed sites now include the real Pentarch POS addresses.
+

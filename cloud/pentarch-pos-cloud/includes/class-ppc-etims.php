@@ -22,7 +22,7 @@ class PPC_Etims {
 
 	const SANDBOX    = 'https://etims-api-sbx.kra.go.ke/etims-api/';
 	const PRODUCTION = 'https://etims-api.kra.go.ke/etims-api/';
-	const OPS        = array( 'selectCodeList', 'selectItemClsList', 'saveItem', 'insertStockIO', 'saveStockMaster', 'saveTrnsSalesOsdc', 'selectNoticeList' );
+	const OPS        = array( 'selectCodeList', 'selectItemClsList', 'saveItem', 'insertStockIO', 'saveStockMaster', 'saveTrnsSalesOsdc', 'selectNoticeList', 'selectTrnsPurchaseSalesList', 'insertTrnsPurchase', 'selectImportItemList', 'updateImportItem' );
 
 	public static function env() {
 		return ( defined( 'PPC_ETIMS_PRODUCTION' ) && PPC_ETIMS_PRODUCTION ) ? 'production' : 'sandbox';

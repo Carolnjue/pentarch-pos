@@ -48,8 +48,8 @@ export default function EtimsPanel() {
   };
   const runNow = async () => { setBusy('run'); const r = await processQueue({ force: true }); setBusy(''); toast(t('Signed {a}, waiting {b}, failed {c}', { a: r.signed, b: r.waiting, c: r.failed })); };
   const ready = !!c.initialised_at && ['oscu', 'vscu'].includes(c.mode);
-  const errs = q ? [...q.sales, ...q.returns].filter((d) => d.etims.status === 'error') : [];
-  const waiting = q ? q.sales.length + q.returns.length + (q.voids?.length || 0) : 0;
+  const errs = q ? [...q.sales.map((d) => ({ ...d, _e: 'sales' })), ...q.returns.map((d) => ({ ...d, _e: 'returns' })), ...(q.purchases || []).map((d) => ({ ...d, _e: 'goods_received' }))].filter((d) => d.etims.status === 'error') : [];
+  const waiting = q ? q.sales.length + q.returns.length + (q.voids?.length || 0) + (q.purchases?.length || 0) : 0;
 
   return (
     <div class="col gap-l">
@@ -100,8 +100,13 @@ export default function EtimsPanel() {
           </div>
           {errs.length > 0 && <div class="card mt">{errs.slice(0, 20).map((d) => (
             <div class="list-item"><div class="grow"><b class="mono">{d.no || d.sale_no || d.id.slice(-8)}</b><div class="small" style={{ color: 'var(--coral-d)' }}>{d.etims.last_code} · {d.etims.last_error}</div></div>
-              <Btn size="sm" onClick={async () => { await retryDoc(d.no ? 'sales' : 'returns', d.id); refresh(); }}>{t('Retry')}</Btn></div>
+              <Btn size="sm" onClick={async () => { await retryDoc(d._e, d.id); refresh(); }}>{t('Retry')}</Btn></div>
           ))}</div>}
+          <div class="row wrap gap-s mt">
+            <a class="btn sm" href="#/reports/etims-x"><Icon name="receipt" size={16} />{t('Daily report (X / Z)')}</a>
+            <a class="btn sm" href="#/reports/etims-recon"><Icon name="check" size={16} />{t('Reconcile with KRA')}</a>
+            <a class="btn sm" href="#/purchasing/kra"><Icon name="truck" size={16} />{t('Supplier invoices and imports')}</a>
+          </div>
         </Panel>
       )}
     </div>

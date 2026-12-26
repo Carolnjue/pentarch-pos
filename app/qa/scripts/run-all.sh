@@ -11,7 +11,7 @@ OUT=qa/results.txt
 run() { echo "===== $*" | tee -a "$OUT"; "$@" 2>&1 | grep -vE "^\s*$" | tee -a "$OUT"; }
 run npm test --silent
 run node scripts/i18n-check.mjs
-for s in smoke flows-sell flows-products flows-shell flows-sync flows-onboarding first-time-cashier empty-states flows-types flows-reports flows-inventory flows-restaurant flows-services flows-quotes flows-kds-sync flows-demo-embed first-time-cashier-p2 flows-etims personas perf; do
+for s in smoke flows-sell flows-products flows-shell flows-sync flows-onboarding first-time-cashier empty-states flows-types flows-reports flows-inventory flows-restaurant flows-services flows-quotes flows-kds-sync flows-demo-embed first-time-cashier-p2 flows-etims personas personas-r4 perf; do
   run node qa/scripts/$s.mjs
 done
 LANG_UI=sw run node qa/scripts/first-time-cashier.mjs

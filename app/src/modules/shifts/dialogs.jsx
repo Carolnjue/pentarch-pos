@@ -128,7 +128,7 @@ function CloseShift({ shift, close }) {
             {open.tabs.length > 0 && <button class="btn sm" style={{ marginTop: '6px' }} onClick={() => { close(null); navigate('/tables'); }}>{t('Go to tables')}</button>}
           </div></div>}
           {open?.unsigned > 0 && <div class="callout"><Icon name="clock" size={18} /><span class="small">{tn(open.unsigned, '{n} sale of this shift is still waiting for KRA eTIMS.', '{n} sales of this shift are still waiting for KRA eTIMS.')}</span></div>}
-          {sum && (sum.voids > 0 || sum.discount > 0 || sum.returns > 0) && <div class="row wrap gap-s small mute">{sum.voids > 0 && <span>{tn(sum.voids, '{n} void', '{n} voids')} · {kes(sum.voidTotal)}</span>}{sum.discount > 0 && <span>{t('Discounts')} {kes(sum.discount)}</span>}{sum.returns > 0 && <span>{tn(sum.returns, '{n} return', '{n} returns')}</span>}</div>}
+          {sum && (sum.voids > 0 || sum.discount > 0 || sum.returns > 0) && <div class="row wrap gap-s small mute">{sum.voids > 0 && <span>{tn(sum.voids, '{n} void', '{n} voids')} · {money(sum.voidTotal)}</span>}{sum.discount > 0 && <span>{t('Discounts given')}: {money(sum.discount)}</span>}{sum.returns > 0 && <span>{tn(sum.returns, '{n} return', '{n} returns')}</span>}</div>}
           {sum && (blind ? (
             <div class="callout"><Icon name="eye-off" /><span>{t('Blind count: the expected amount is hidden until the shift is closed.')}</span></div>
           ) : (

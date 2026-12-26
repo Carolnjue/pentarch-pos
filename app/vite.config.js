@@ -1,12 +1,15 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { readFileSync } from 'node:fs';
+const PKG = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
 const CLOUD = process.env.POS_CLOUD || 'http://127.0.0.1:8787';
 const proxy = { '/wp-json': { target: CLOUD, changeOrigin: true } };
 
 export default defineConfig({
   base: '/pos/',
+  define: { __APP_VERSION__: JSON.stringify(PKG.version) },
   plugins: [
     preact(),
     VitePWA({

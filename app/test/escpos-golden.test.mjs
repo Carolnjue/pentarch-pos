@@ -52,6 +52,18 @@ test('golden: 58 mm receipt (32 columns)', () => {
   assert.ok(text.includes('QUII-27MA-TATS-HFRB'));
   golden('receipt-58mm', b);
 });
+test('reprint: COPY above the items and the notice below the totals; label CS in production, TS in the sandbox', () => {
+  const big = '\x1d\x21\x13';
+  const prod = { ...ctx(80), copy: true, settings: { ...ctx(80).settings, etims: { mode: 'oscu', initialised_at: 1, env: 'production' } } };
+  const text = Buffer.from(receiptEscpos({ ...sale, etims: { ...sale.etims, env: 'production' } }, prod)).toString('latin1');
+  assert.ok(text.indexOf(big + 'COPY') > 0 && text.indexOf(big + 'COPY') < text.indexOf('Brookside'), 'COPY above the items');
+  assert.ok(!text.includes('TRAINING'), 'production copy is not a training receipt');
+  assert.ok(text.includes('7/7 CS') && text.indexOf(big + 'THIS IS NOT AN') > text.indexOf('TOTAL'));
+  const sbx = Buffer.from(receiptEscpos(sale, { ...ctx(80), copy: true })).toString('latin1');
+  assert.ok(sbx.includes(big + 'COPY') && sbx.includes(big + 'TRAINING') && sbx.includes('7/7 TS'));
+  const orig = Buffer.from(receiptEscpos({ ...sale, etims: { ...sale.etims, env: 'production' } }, { ...prod, copy: false })).toString('latin1');
+  assert.ok(!orig.includes('COPY') && !orig.includes('NOT AN') && orig.includes('7/7 NS'), 'the original is a normal receipt');
+});
 test('golden: printer test pages', () => {
   const at = new Date(Date.UTC(2026, 11, 26, 7, 0));
   golden('testpage-58mm', testEscpos({ st: { receipt_width: 58 }, at, connection: 'USB' }));

@@ -4,7 +4,7 @@
 //   • KRA's VSCU program on the shop's network (VSCU Specification v2.0, default port 8088).
 // It listens on 127.0.0.1 only and forwards only to private-network addresses (LAN, localhost).
 //
-//   node bridge.mjs [--port 9101] [--origin https://pos.pentarchsystemssolutions.co.ke]
+//   node bridge.mjs [--port 9101] [--origin https://pentarchsystemssolutions.co.ke]
 //
 // Endpoints
 //   GET  /health                                   → {ok, name, version}
@@ -14,11 +14,13 @@
 import http from 'node:http';
 import net from 'node:net';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
+// Where Pentarch POS is served from (the app lives at /pos/ on these sites), plus local development.
+export const DEFAULT_ORIGINS = 'https://pos.pentarchsystemssolutions.co.ke,https://pentarchsystemssolutions.co.ke,https://www.pentarchsystemssolutions.co.ke,https://pentarchcommunications.com,https://www.pentarchcommunications.com,http://localhost:4173,http://localhost:5173';
 const args = process.argv.slice(2);
 const arg = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const PORT = Number(arg('--port', process.env.PPB_PORT || 9101));
-const ORIGINS = String(arg('--origin', process.env.PPB_ORIGINS || 'https://pos.pentarchsystemssolutions.co.ke,http://localhost:4173,http://localhost:5173')).split(',').map((s) => s.trim()).filter(Boolean);
+const ORIGINS = String(arg('--origin', process.env.PPB_ORIGINS || DEFAULT_ORIGINS)).split(',').map((s) => s.trim()).filter(Boolean);
 
 /** Private (RFC 1918), loopback or link-local IPv4 — the only places the bridge will talk to. */
 export function isPrivateHost(h) {

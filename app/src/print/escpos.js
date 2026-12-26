@@ -5,7 +5,7 @@ import * as S from '../state.js';
 import { kes, money } from '../lib/money.js';
 import { receiptQr } from '../lib/barcode.js';
 import { methodLabel } from './templates.js';
-import { dash4, scuDateTime, receiptQrData, cuInvoiceNo } from '../lib/etims.js';
+import { dash4, scuDateTime, receiptQrData, cuInvoiceNo, receiptLabel } from '../lib/etims.js';
 import { t } from '../i18n/index.js';
 
 const ESC = 0x1b, GS = 0x1d;
@@ -137,7 +137,8 @@ export function receiptEscpos(sale, ctx, { drawer = false } = {}) {
   // sandbox = TRAINING receipt (TIS spec §11): label above the items and the notice below the totals, both at least
   // twice the size of the TOTAL line (1×2), so 2×4
   const training = ['oscu', 'vscu'].includes(st.etims?.mode) && !!st.etims?.initialised_at && st.etims?.env !== 'production';
-  if (training) p.align('center').bold().size(2, 4).line('TRAINING').size(1, 1).bold(false).align('left');
+  const words = [ctx.copy && 'COPY', training && 'TRAINING'].filter(Boolean); // spec §11
+  for (const w of words) p.align('center').bold().size(2, 4).line(w).size(1, 1).bold(false).align('left');
   p.pair(t('Receipt') + ' ' + sale.no, new Date(sale.created_at).toLocaleString('en-KE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }));
   if (st.receipt_show_cashier && ctx.cashier) p.line(t('Served by') + ': ' + ctx.cashier);
   if (ctx.customer) p.line(t('Customer') + ': ' + ctx.customer.name);
@@ -155,7 +156,7 @@ export function receiptEscpos(sale, ctx, { drawer = false } = {}) {
   if (sale.service_charge) p.pair(t('Service charge'), kes(sale.service_charge));
   if (sale.rounding) p.pair(t('Rounding'), kes(sale.rounding));
   p.bold().size(1, 2).pair(t('TOTAL'), money(sale.total)).size(1, 1).bold(false);
-  if (training) p.align('center').bold().size(2, 4).line('THIS IS NOT AN').line('OFFICIAL RECEIPT').size(1, 1).bold(false).align('left');
+  if (words.length) p.align('center').bold().size(2, 4).line('THIS IS NOT AN').line('OFFICIAL RECEIPT').size(1, 1).bold(false).align('left');
   if (b.vat_registered && sale.tax_total) p.pair(t('VAT included'), kes(sale.tax_total));
   p.rule();
   for (const x of sale.payments) p.pair(methodLabel(x.method) + (x.ref ? ' ' + x.ref : ''), kes(x.tendered || x.amount));
@@ -169,7 +170,7 @@ export function receiptEscpos(sale, ctx, { drawer = false } = {}) {
     if (e.status === 'signed') {
       const { date, time } = scuDateTime(e.sdc_date_time);
       p.align('center').bold().line('SCU INFORMATION').bold(false).align('left');
-      p.pair('Date: ' + date, 'Time: ' + time).pair('CU ID', e.sdc_id || '').pair('CU Invoice No.', e.cu_invoice_no || cuInvoiceNo(e)).pair(t('Receipt counter'), `${e.rcpt_no}/${e.tot_rcpt_no} ${e.env !== 'production' ? 'TS' : 'NS'}`);
+      p.pair('Date: ' + date, 'Time: ' + time).pair('CU ID', e.sdc_id || '').pair('CU Invoice No.', e.cu_invoice_no || cuInvoiceNo(e)).pair(t('Receipt counter'), `${e.rcpt_no}/${e.tot_rcpt_no} ${receiptLabel({ training: e.env !== 'production', copy: !!ctx.copy })}`);
       p.line('Internal Data:').bold().line(dash4(e.intrl_data)).bold(false).line('Receipt Signature:').bold().line(dash4(e.rcpt_sign)).bold(false);
       p.align('center').qr(e.qr || receiptQrData(e), colsFor(st.receipt_width) === 32 ? 4 : 5).line();
       if (e.env !== 'production') p.line(t('KRA eTIMS sandbox'));

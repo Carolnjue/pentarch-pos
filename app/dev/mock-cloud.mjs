@@ -160,12 +160,12 @@ const routes = {
     const b = await body(req);
     const t = S.tenants[dev.tenant_id];
     if (!t.etims?.cmc_key) return err(res, 409, 'eTIMS device is not initialised for this business');
-    const OPS = ['selectCodeList', 'selectItemClsList', 'saveItem', 'insertStockIO', 'saveStockMaster', 'saveTrnsSalesOsdc'];
+    const OPS = ['selectCodeList', 'selectItemClsList', 'saveItem', 'insertStockIO', 'saveStockMaster', 'saveTrnsSalesOsdc', 'selectTrnsPurchaseSalesList', 'insertTrnsPurchase', 'selectImportItemList', 'updateImportItem'];
     if (!OPS.includes(b.op)) return err(res, 400, 'operation not allowed');
     try { send(res, 200, KRA.call(b.op, { ...(b.body || {}), tin: t.etims.tin, bhfId: t.etims.bhf_id, cmcKey: t.etims.cmc_key })); } catch (e) { err(res, 502, 'KRA eTIMS sandbox did not answer: ' + e.message); }
   },
   'GET /etims/status': async (req, res, dev) => { const e = S.tenants[dev.tenant_id].etims; send(res, 200, e ? { configured: true, env: e.env, tin: e.tin, bhf_id: e.bhf_id, sdc_id: e.sdc_id, mrc_no: e.mrc_no } : { configured: false, env: 'sandbox' }); },
-  'POST /__dev/etims': async (req, res) => { const b = await body(req); if ('down' in b) KRA.state.down = !!b.down; send(res, 200, { down: KRA.state.down, calls: KRA.state.calls.length, sales: Object.keys(KRA.state.sales).length, items: Object.keys(KRA.state.items).length, last: KRA.state.calls.slice(-1)[0] || null }); },
+  'POST /__dev/etims': async (req, res) => { const b = await body(req); if ('down' in b) KRA.state.down = !!b.down; send(res, 200, { down: KRA.state.down, calls: KRA.state.calls.length, sales: Object.keys(KRA.state.sales).length, items: Object.keys(KRA.state.items).length, purchases: Object.values(KRA.state.purchases).filter((p) => p.invcNo).length, imports: Object.keys(KRA.state.imports).length, stock_io: KRA.state.stockIO.map((x) => x.sarTyCd), last: KRA.state.calls.slice(-1)[0] || null }); },
   'POST /public/demo-booking': async (req, res) => {
     const b = await body(req);
     if (b.website) return send(res, 200, { ok: true, ref: 'IGNORED' });

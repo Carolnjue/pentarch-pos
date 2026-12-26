@@ -1,5 +1,5 @@
 // Dexie schema — every entity from SPEC §3. Bump VERSION and add a .version() step for changes.
-export const VERSION = 2; // 2: kitchen_tickets, appointments (restaurant / services modules)
+export const VERSION = 3; // 2: kitchen_tickets, appointments (restaurant / services modules) · 3: etims_reports (KRA Z reports)
 
 /** Entity kinds: S = synced (last-write-wins), L = append-only ledger (insert once), X = local only. */
 export const ENTITIES = {
@@ -9,7 +9,8 @@ export const ENTITIES = {
   supplier_payments: 'L', sales: 'L', returns: 'L', quotes: 'S', orders: 'S', tables: 'S',
   shifts: 'S', cash_moves: 'L', expenses: 'L', transfers: 'S', stock_counts: 'S',
   promotions: 'S', audit: 'L',
-  kitchen_tickets: 'S', appointments: 'S'
+  kitchen_tickets: 'S', appointments: 'S',
+  etims_reports: 'L'
 };
 export const isSynced = (e) => ENTITIES[e] === 'S' || ENTITIES[e] === 'L';
 export const isLedger = (e) => ENTITIES[e] === 'L';
@@ -46,6 +47,7 @@ export const STORES = {
   audit: 'id, at, action, user_id, entity_id',
   kitchen_tickets: 'id, order_id, status, station, updated_at',
   appointments: 'id, start, staff_id, status, customer_id',
+  etims_reports: 'id, kind, device_id, at, no',
   meta: 'key',
   outbox: '++seq, id, entity'
 };

@@ -1,88 +1,88 @@
 {
- "at": "2026-12-26T08:30:46.888Z",
- "core_js_gz_kb": 212.8,
- "core_css_gz_kb": 15.5,
- "first_load_welcome_ms": 278,
- "demo_seed_ms": 3680,
- "reload_and_index_20k_ms": 1462,
+ "at": "2026-12-26T10:37:05.786Z",
+ "core_js_gz_kb": 220,
+ "core_css_gz_kb": 15.6,
+ "first_load_welcome_ms": 275,
+ "demo_seed_ms": 3692,
+ "reload_and_index_20k_ms": 1460,
  "catalogue_size": 20074,
  "search": [
   {
    "q": "milk",
-   "median_ms": 1.8,
-   "max_ms": 3,
+   "median_ms": 0.7,
+   "max_ms": 1.9,
    "hits": 40
   },
   {
    "q": "kabras sugar",
-   "median_ms": 1,
-   "max_ms": 3.4,
+   "median_ms": 0.5,
+   "max_ms": 0.7,
    "hits": 1
   },
   {
    "q": "jogo",
-   "median_ms": 0.9,
-   "max_ms": 1.7,
+   "median_ms": 0.6,
+   "max_ms": 0.8,
    "hits": 40
   },
   {
    "q": "premium soap 1kg",
-   "median_ms": 7.1,
-   "max_ms": 9.4,
+   "median_ms": 6.8,
+   "max_ms": 11.3,
    "hits": 0
   },
   {
    "q": "6160000012345",
-   "median_ms": 0.7,
-   "max_ms": 0.9,
+   "median_ms": 0.8,
+   "max_ms": 1.1,
    "hits": 1
   },
   {
    "q": "P1999",
    "median_ms": 0.6,
-   "max_ms": 1,
+   "max_ms": 0.8,
    "hits": 11
   },
   {
    "q": "brokside",
-   "median_ms": 1.7,
-   "max_ms": 2.2,
+   "median_ms": 3.5,
+   "max_ms": 9,
    "hits": 40
   },
   {
    "q": "oil 2l",
-   "median_ms": 3.6,
-   "max_ms": 4.1,
+   "median_ms": 3.5,
+   "max_ms": 4.5,
    "hits": 40
   },
   {
    "q": "zzzz",
-   "median_ms": 3.2,
-   "max_ms": 3.5,
+   "median_ms": 3.3,
+   "max_ms": 4.2,
    "hits": 0
   },
   {
    "q": "tea",
    "median_ms": 0.8,
-   "max_ms": 1.1,
+   "max_ms": 1.2,
    "hits": 40
   }
  ],
- "search_worst_median_ms": 7.1,
+ "search_worst_median_ms": 6.8,
  "typed_search_ms": [
-  17,
-  30.8,
-  33.4
+  23.4,
+  33.2,
+  33.3
  ],
  "sale_complete_offline_ms": [
-  54,
-  60,
-  109,
-  48,
-  85,
-  169,
-  46,
-  77
+  44,
+  14,
+  135,
+  91,
+  105,
+  61,
+  87,
+  55
  ],
- "sale_complete_offline_median_ms": 77
+ "sale_complete_offline_median_ms": 87
 }

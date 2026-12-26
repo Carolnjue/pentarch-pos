@@ -48,6 +48,10 @@ check( 'request goes to the sandbox base', 0 === strpos( $last['url'], PPC_ETIMS
 $sale = array( 'trdInvcNo' => 'NRB1-000001', 'invcNo' => 1000000 + ( time() % 900000 ), 'orgInvcNo' => 0, 'salesTyCd' => 'N', 'rcptTyCd' => 'S', 'pmtTyCd' => '01', 'salesSttsCd' => '02', 'cfmDt' => '20261226100509', 'salesDt' => '20261226', 'totItemCnt' => 1, 'taxblAmtA' => 65, 'taxblAmtB' => 0, 'taxblAmtC' => 0, 'taxblAmtD' => 0, 'taxblAmtE' => 0, 'taxRtA' => 0, 'taxRtB' => 16, 'taxRtC' => 0, 'taxRtD' => 0, 'taxRtE' => 8, 'taxAmtA' => 0, 'taxAmtB' => 0, 'taxAmtC' => 0, 'taxAmtD' => 0, 'taxAmtE' => 0, 'totTaxblAmt' => 65, 'totTaxAmt' => 0, 'totAmt' => 65, 'prchrAcptcYn' => 'N', 'regrId' => 'U1', 'regrNm' => 'Mercy', 'modrId' => 'U1', 'modrNm' => 'Mercy', 'receipt' => array( 'rcptPbctDt' => '20261226100509', 'prchrAcptcYn' => 'N' ), 'itemList' => array( array( 'itemSeq' => 1, 'itemCd' => 'KE2NTU0000001', 'itemClsCd' => '5020230100', 'itemNm' => 'Brookside Milk 500ml', 'pkgUnitCd' => 'NT', 'pkg' => 1, 'qtyUnitCd' => 'U', 'qty' => 1, 'prc' => 65, 'splyAmt' => 65, 'dcRt' => 0, 'dcAmt' => 0, 'taxTyCd' => 'A', 'taxblAmt' => 65, 'taxAmt' => 0, 'totAmt' => 65 ) ) );
 $r = PPC_Etims::send( $t, array( 'op' => 'saveTrnsSalesOsdc', 'body' => $sale ) );
 check( 'sale signed through the proxy', is_array( $r ) && '000' === $r['resultCd'] && 16 === strlen( $r['data']['rcptSign'] ), json_encode( $r ) );
+$r = PPC_Etims::send( $t, array( 'op' => 'selectTrnsPurchaseSalesList', 'body' => array( 'lastReqDt' => '20200101000000' ) ) );
+check( 'supplier invoices fetched through the proxy', is_array( $r ) && in_array( $r['resultCd'], array( '000', '001' ), true ), json_encode( $r ) );
+$r = PPC_Etims::send( $t, array( 'op' => 'selectImportItemList', 'body' => array( 'lastReqDt' => '20200101000000' ) ) );
+check( 'imports fetched through the proxy', is_array( $r ) && in_array( $r['resultCd'], array( '000', '001' ), true ), json_encode( $r ) );
 $s = PPC_Etims::status( $t );
 check( 'status never exposes the key', $s['configured'] && ! isset( $s['cmc_key'] ) && ! empty( $s['sdc_id'] ) );
 echo "\nPHP eTIMS proxy: $pass passed, $fail failed\n";

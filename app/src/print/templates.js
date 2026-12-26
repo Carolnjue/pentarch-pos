@@ -1,6 +1,6 @@
 // Print templates: thermal receipt (58/80), A4 invoice, return slip, shift X/Z report, customer statement, test page.
 import { doc, qrSvg, barcodeSvg } from './print.js';
-import { dash4, scuDateTime, receiptQrData, cuInvoiceNo } from '../lib/etims.js';
+import { dash4, scuDateTime, receiptQrData, cuInvoiceNo, receiptLabel } from '../lib/etims.js';
 import { esc, prettyPhone } from '../lib/util.js';
 import { money, kes } from '../lib/money.js';
 import { breakdownByCode } from '../core/pricing.js';
@@ -17,8 +17,18 @@ export const methodLabel = (m) => t(METHOD[m] || m);
 /** Sandbox (KRA test server) receipts are TRAINING receipts (TIS spec §4, §11). */
 const isTraining = (st) => ['oscu', 'vscu'].includes(st.etims?.mode) && !!st.etims?.initialised_at && st.etims?.env !== 'production';
 
+/** TIS spec §11 marks: COPY / TRAINING below the header and as a watermark, and the notice below the totals. */
+function marks(st, ctx) {
+  const words = [ctx.copy && 'COPY', isTraining(st) && 'TRAINING'].filter(Boolean);
+  return {
+    wm: words.length ? `<div class="wm">${words.join(' ')}</div>` : '',
+    top: words.map((w) => `<div class="trn">${w}</div>`).join(''),
+    notice: words.length ? '<div class="trn">THIS IS NOT AN OFFICIAL RECEIPT</div>' : ''
+  };
+}
+
 /** KRA eTIMS "SCU Information" block (TIS spec 6.23). Sandbox signatures print as TRAINING (spec 11); unsigned sales say so. */
-async function etimsBlock(sale, ctx, w) {
+async function etimsBlock(sale, ctx, w, { credit = false } = {}) {
   const e = sale.etims || {};
   const st = ctx.settings;
   const active = ['oscu', 'vscu'].includes(st.etims?.mode) && st.etims?.initialised_at;
@@ -30,13 +40,13 @@ async function etimsBlock(sale, ctx, w) {
     <div class="row"><span>Date: ${esc(date)}</span><span>Time: ${esc(time)}</span></div>
     <div class="row"><span>CU ID</span><span>${esc(e.sdc_id || '')}</span></div>
     <div class="row"><span>CU Invoice No.</span><span>${esc(e.cu_invoice_no || cuInvoiceNo(e))}</span></div>
-    <div class="row"><span>${t('Receipt counter')}</span><span>${esc(e.rcpt_no)}/${esc(e.tot_rcpt_no)} ${e.env !== 'production' ? 'TS' : 'NS'}</span></div>
+    <div class="row"><span>${t('Receipt counter')}</span><span>${esc(e.rcpt_no)}/${esc(e.tot_rcpt_no)} ${receiptLabel({ training: e.env !== 'production', copy: !!ctx.copy, credit })}</span></div>
     <div>Internal Data:</div><div class="b">${esc(dash4(e.intrl_data))}</div>
     <div>Receipt Signature:</div><div class="b">${esc(dash4(e.rcpt_sign))}</div>
     <div style="margin:6px 0">${qr}</div>
     ${e.env !== 'production' ? `<div class="c s">${t('KRA eTIMS sandbox')}</div>` : ''}</div>`;
   }
-  if (active) return `<div class="hr"></div><div class="s c"><b>SCU INFORMATION</b><br>${t('Waiting for KRA eTIMS. The signed receipt can be reprinted from Sales & receipts.')}</div>`;
+  if (active) return `<div class="hr"></div><div class="s c"><b>SCU INFORMATION</b><br>${credit ? t('Waiting for KRA eTIMS.') : t('Waiting for KRA eTIMS. The signed receipt can be reprinted from Sales & receipts.')}</div>`;
   return `<div class="hr"></div><div class="s c"><b>KRA eTIMS — ${t('DEMO, not submitted to KRA')}</b></div>`;
 }
 
@@ -74,13 +84,13 @@ export async function receiptHtml(sale, ctx, { paper } = {}) {
   const showTax = ctx.business.vat_registered && st.receipt_show_tax;
   const qr = st.receipt_show_qr ? await qrSvg(receiptQr(sale.no), w === 58 ? 2 : 3) : '';
   const bc = st.receipt_show_barcode ? await barcodeSvg(sale.no, { format: 'CODE128', height: 32, width: 1.2, fontSize: 10 }) : '';
-  // spec §11: TRAINING below the header and above the items, as a watermark, and "THIS IS NOT AN OFFICIAL RECEIPT"
-  // below the totals, both at least twice the size of the amount text
-  const training = isTraining(st);
-  const body = `${training ? '<div class="wm">TRAINING</div>' : ''}${header(ctx, st)}
+  // spec §11: COPY / TRAINING below the header and above the items, as a watermark, and "THIS IS NOT AN OFFICIAL
+  // RECEIPT" below the totals, both at least twice the size of the amount text
+  const mk = marks(st, ctx);
+  const body = `${mk.wm}${header(ctx, st)}
   <div class="hr"></div>
   <div class="c b">${title}${ctx.copy ? ' — ' + t('COPY') : ''}</div>
-  ${training ? '<div class="trn">TRAINING</div>' : ''}
+  ${mk.top}
   <div class="row s"><span>${t('Receipt')}: <b>${esc(sale.no)}</b></span><span>${dt(sale.created_at)}</span></div>
   ${st.receipt_show_cashier && ctx.cashier ? `<div class="s">${t('Served by')}: ${esc(ctx.cashier)}</div>` : ''}
   ${ctx.customer ? `<div class="s">${t('Customer')}: ${esc(ctx.customer.name)}${ctx.customer.phone ? ' · ' + esc(prettyPhone(ctx.customer.phone)) : ''}${ctx.customer.kra_pin ? ' · PIN ' + esc(ctx.customer.kra_pin) : ''}</div>` : ''}
@@ -93,7 +103,7 @@ export async function receiptHtml(sale, ctx, { paper } = {}) {
   ${sale.tip ? `<div class="row"><span>${t('Tip')}</span><span>${kes(sale.tip)}</span></div>` : ''}
   ${sale.rounding ? `<div class="row s"><span>${t('Rounding')}</span><span>${kes(sale.rounding)}</span></div>` : ''}
   <div class="row xl" style="margin:3px 0"><span>${t('TOTAL')}</span><span>${money(sale.total)}</span></div>
-  ${training ? '<div class="trn">THIS IS NOT AN OFFICIAL RECEIPT</div>' : ''}
+  ${mk.notice}
   ${showTax ? `<div class="hr"></div><table class="s"><tr><th>${t('Code')}</th><th class="r">${t('Net')}</th><th class="r">VAT</th><th class="r">${t('Total')}</th></tr>
     ${tax.map((x) => `<tr><td>${x.code} ${esc(TAX_CODES[x.code]?.label || '')}</td><td class="r">${kes(x.net)}</td><td class="r">${kes(x.tax)}</td><td class="r">${kes(x.gross)}</td></tr>`).join('')}</table>` : ''}
   <div class="hr"></div>
@@ -149,15 +159,46 @@ export async function invoiceHtml(sale, ctx, { title = t('INVOICE'), dueDays = 3
 
 export async function returnSlipHtml(ret, sale, ctx) {
   const st = ctx.settings;
-  const body = `${header(ctx, st)}<div class="hr"></div><div class="c b">${t('RETURN / REFUND')}</div>
+  const mk = marks(st, ctx);
+  const body = `${mk.wm}${header(ctx, st)}<div class="hr"></div><div class="c b">${t('RETURN / REFUND')}${ret.etims ? ' — ' + t('CREDIT NOTE') : ''}${ctx.copy ? ' — ' + t('COPY') : ''}</div>
+  ${mk.top}
   <div class="row s"><span>${t('Original receipt')}: <b>${esc(sale.no)}</b></span><span>${dt(ret.created_at)}</span></div>
   <div class="s">${t('Reason')}: ${esc(ret.reason || '')}</div><div class="hr"></div>
   <table>${ret.lines.map((l) => `<tr><td>${qtyS(l.qty)} x ${esc(l.name)}${l.restock ? '' : ' <span class="s">(' + t('damaged') + ')</span>'}</td><td class="r">${kes(l.amount)}</td></tr>`).join('')}</table>
   <div class="hr"></div><div class="row xl"><span>${t('REFUND')}</span><span>${money(ret.total)}</span></div>
+  ${mk.notice}
   ${ret.refund.map((r) => `<div class="row"><span>${esc(methodLabel(r.method))}</span><span>${kes(r.amount)}</span></div>`).join('')}
+  ${ret.etims && sale.etims?.status === 'signed' ? `<div class="s">${t('Original CU invoice')}: ${esc(sale.etims.cu_invoice_no || cuInvoiceNo(sale.etims))}</div>` : ''}
+  ${ret.etims ? await etimsBlock(ret, ctx, st.receipt_width || 80, { credit: true }) : ''}
   <div class="hr"></div><div class="s">${t('Customer signature')}: ____________________</div>
   <div class="c s" style="margin-top:6px">Powered by Pentarch POS</div>`;
   return doc(body, { paper: st.receipt_width || 80, title: 'Return ' + sale.no });
+}
+
+/** KRA eTIMS daily X / Z report on receipt paper (TIS spec §15–16). rep: lib/etimsDaily.js buildDaily(). */
+export function etimsDailyHtml(rep, ctx) {
+  const st = ctx.settings;
+  const r = (k, v, b) => `<div class="row${b ? ' b' : ''}"><span>${k}</span><span>${v}</span></div>`;
+  const L = rep.label;
+  const body = `${rep.training ? '<div class="wm">TRAINING</div>' : ''}<div class="c b l">${esc(rep.trade_name)}</div><div class="c s">PIN ${esc(rep.pin || '—')}</div><div class="hr"></div>
+  <div class="c xl">${rep.kind} DAILY REPORT</div>${rep.kind === 'Z' ? `<div class="c b">Z No. ${rep.no}</div>` : `<div class="c s">${t('Since the last Z report — nothing is closed')}</div>`}
+  ${rep.training ? '<div class="trn">TRAINING</div>' : ''}
+  ${r(t('Printed'), dt(rep.at))}${r(t('From'), rep.from ? dt(rep.from) : '—')}${r(t('To'), dt(rep.to))}
+  ${r('TIS', esc(rep.tis))}${rep.cu ? r('CU ID', esc(rep.cu)) : ''}
+  <div class="hr"></div>
+  ${r(`${t('Sales')} NS (${rep.ns.count})`, kes(rep.ns.total), 1)}${r(`${t('Credit notes')} NC (${rep.nc.count})`, kes(rep.nc.total), 1)}
+  ${r(`${t('Training')} TS (${rep.ts.count})`, kes(rep.ts.total))}${r(`${t('Training')} TC (${rep.tc.count})`, kes(rep.tc.total))}
+  ${r(`${t('Copies')} CS/CC (${rep.copies.count})`, kes(rep.copies.total))}${r(`${t('Proforma')} PS (${rep.proforma.count})`, kes(rep.proforma.total))}
+  <div class="hr"></div><div class="b">${t('Sales by group')} (${L.sale})</div>${rep.groups.map((g) => r(esc(g.name), kes(g.total))).join('') || `<div class="s">—</div>`}
+  <div class="hr"></div><table class="s"><tr><th>${t('Tax')}</th><th class="r">${L.sale} ${t('taxable')}</th><th class="r">${L.sale} ${t('tax')}</th><th class="r">${L.credit} ${t('taxable')}</th><th class="r">${L.credit} ${t('tax')}</th></tr>
+  ${rep.tax.map((x) => `<tr><td>${x.code} ${x.rate}%</td><td class="r">${kes(x.sale_taxable)}</td><td class="r">${kes(x.sale_tax)}</td><td class="r">${kes(x.credit_taxable)}</td><td class="r">${kes(x.credit_tax)}</td></tr>`).join('')}</table>
+  <div class="hr"></div><div class="b">${t('Means of payment')}</div>${rep.payments.map((p) => r(esc(methodLabel(p.method)), `${kes(p.ns)} / -${kes(p.nc)}`)).join('') || '<div class="s">—</div>'}
+  <div class="hr"></div>${r(t('Opening deposit'), kes(rep.opening_deposit))}${r(t('Items sold'), qtyS(rep.items_sold))}${r(t('Discounts'), kes(rep.discounts))}
+  ${rep.reductions.map((x) => r(`${t(x.label)} (${x.count})`, kes(x.amount))).join('')}${r(t('Incomplete sales (held / open tabs)'), rep.incomplete)}
+  ${rep.unsigned.count ? r(t('Not yet signed by KRA'), rep.unsigned.count + ' · ' + kes(rep.unsigned.total), 1) : ''}
+  ${rep.training ? '<div class="trn">THIS IS NOT AN OFFICIAL RECEIPT</div>' : ''}
+  <div class="hr"></div><div class="c s">Pentarch POS</div>`;
+  return doc(body, { paper: st.receipt_width || 80, title: `${rep.kind} report${rep.no ? ' ' + rep.no : ''}` });
 }
 
 /** X (mid-shift) or Z (closing) report. */

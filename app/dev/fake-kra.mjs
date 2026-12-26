@@ -1,6 +1,7 @@
 // Fake KRA eTIMS sandbox — for development and tests ONLY. It is not KRA and signs nothing real.
 // Implements the request/response shapes of the OSCU Specification v2.0 (selectInitOsdcInfo, selectItemClsList, saveItem,
-// insertStockIO, saveStockMaster, saveTrnsSalesOsdc) with the checks a real server performs on our payloads:
+// insertStockIO, saveStockMaster, saveTrnsSalesOsdc, selectTrnsPurchaseSalesList, insertTrnsPurchase, selectImportItemList,
+// updateImportItem) with the checks a real server performs on our payloads:
 // required fields, PIN/branch format, communication key, items registered before they are sold, totals adding up.
 // Used in-process by dev/mock-cloud.mjs and as an HTTP server (`node dev/fake-kra.mjs --port 8089`) for the PHP and
 // Local Bridge tests (VSCU paths are accepted too).
@@ -16,9 +17,9 @@ const no = (cd, msg) => ({ resultCd: cd, resultMsg: msg, resultDt: stamp(), data
 const near = (a, b) => Math.abs(Number(a) - Number(b)) < 0.011;
 
 export function createFakeKra({ oscu = true } = {}) {
-  const st = { devices: {}, items: {}, rcpt: {}, sales: {}, stockIO: [], stockMaster: {}, down: false, calls: [] };
+  const st = { devices: {}, items: {}, rcpt: {}, sales: {}, purchases: {}, stockIO: [], stockMaster: {}, imports: {}, down: false, calls: [] };
   const key = (b) => `${b.tin}|${b.bhfId}`;
-  const ALIAS = { 'initializer/selectInitInfo': 'selectInitOsdcInfo', 'itemClass/selectItemsClass': 'selectItemClsList', 'items/saveItems': 'saveItem', 'stock/saveStockItems': 'insertStockIO', 'stockMaster/saveStockMaster': 'saveStockMaster', 'trnsSales/saveSales': 'saveTrnsSalesOsdc', 'code/selectCodes': 'selectCodeList' };
+  const ALIAS = { 'initializer/selectInitInfo': 'selectInitOsdcInfo', 'itemClass/selectItemsClass': 'selectItemClsList', 'items/saveItems': 'saveItem', 'stock/saveStockItems': 'insertStockIO', 'stockMaster/saveStockMaster': 'saveStockMaster', 'trnsSales/saveSales': 'saveTrnsSalesOsdc', 'code/selectCodes': 'selectCodeList', 'trnsPurchase/selectTrnsPurchaseSales': 'selectTrnsPurchaseSalesList', 'trnsPurchase/savePurchases': 'insertTrnsPurchase', 'imports/selectImportItems': 'selectImportItemList', 'imports/updateImportItems': 'updateImportItem' };
   function call(op, b = {}, headers = {}) {
     op = ALIAS[op] || op;
     st.calls.push({ op, at: Date.now(), body: b });
@@ -74,6 +75,47 @@ export function createFakeKra({ oscu = true } = {}) {
         const data = { curRcptNo: r.cur, totRcptNo: r.tot, intrlData: rnd(26), rcptSign: rnd(16), sdcDateTime: stamp() };
         st.sales[k] = { req: b, res: data };
         return ok(data);
+      }
+      case 'selectTrnsPurchaseSalesList': {
+        // two invoices that a VAT-registered wholesaler issued to this PIN through eTIMS (fixed sandbox data)
+        if (!/^\d{14}$/.test(b.lastReqDt || '')) return no('910', 'Request parameter error: lastReqDt');
+        const mk = (n, items) => ({ spplrTin: 'P000111222A', spplrNm: 'SANDBOX WHOLESALERS LTD', spplrBhfId: '00', spplrInvcNo: n, rcptTyCd: 'S', pmtTyCd: '02', cfmDt: '20261220093000', salesDt: '20261220', stockRlsDt: '20261220093000',
+          totItemCnt: items.length, totTaxblAmt: items.reduce((a, x) => a + x.taxblAmt, 0), totTaxAmt: items.reduce((a, x) => a + x.taxAmt, 0), totAmt: items.reduce((a, x) => a + x.totAmt, 0), remark: null, itemList: items });
+        const li = (seq, nm, bcd, qty, prc, tx = 'B') => { const amt = Math.round(qty * prc * 100) / 100; const tax = tx === 'B' ? Math.round((amt * 16 / 116) * 100) / 100 : 0; return { itemSeq: seq, itemCd: 'KE2NTU000' + String(seq).padStart(4, '0'), itemClsCd: '5020230100', itemNm: nm, bcd, pkgUnitCd: 'NT', pkg: qty, qtyUnitCd: 'U', qty, prc, splyAmt: amt, dcRt: 0, dcAmt: 0, taxTyCd: tx, taxblAmt: amt, taxAmt: tax, totAmt: amt }; };
+        const list = [mk(4101, [li(1, 'Brookside Milk 500ml', '6161100410019', 24, 52), li(2, 'Kabras Sugar 1kg', '6164001410022', 10, 150)]), mk(4102, [li(1, 'Sandbox Unknown Item 1L', null, 6, 90)])];
+        const left = list.filter((p) => !st.purchases[key(b) + '|S|' + p.spplrTin + '|' + p.spplrInvcNo]);
+        return left.length ? ok({ saleList: left }) : no('001', 'There is no search result');
+      }
+      case 'insertTrnsPurchase': {
+        for (const f of ['invcNo', 'regTyCd', 'pchsTyCd', 'rcptTyCd', 'pmtTyCd', 'pchsSttsCd', 'cfmDt', 'pchsDt', 'totItemCnt', 'totTaxblAmt', 'totTaxAmt', 'totAmt', 'regrId', 'regrNm', 'itemList']) if (b[f] == null) return no('910', 'Request parameter error: ' + f);
+        if (!['P', 'R'].includes(b.rcptTyCd) || !['A', 'M'].includes(b.regTyCd)) return no('910', 'Request parameter error: rcptTyCd/regTyCd');
+        if (!/^\d{14}$/.test(b.cfmDt) || !/^\d{8}$/.test(b.pchsDt)) return no('910', 'Request parameter error: date format');
+        if (b.regTyCd === 'A' && !(b.spplrTin && b.spplrInvcNo)) return no('910', 'Request parameter error: spplrTin/spplrInvcNo');
+        if (b.itemList.length !== b.totItemCnt) return no('910', 'Request parameter error: totItemCnt');
+        let tx = 0;
+        for (const it of b.itemList) { if (!st.items[key(b) + '|' + it.itemCd]) return no('910', 'Unknown itemCd ' + it.itemCd); tx += it.taxblAmt; }
+        const sumBy = ['A', 'B', 'C', 'D', 'E'].reduce((s, c) => s + Number(b['taxblAmt' + c] || 0), 0);
+        if (!near(tx, b.totTaxblAmt) || !near(sumBy, b.totTaxblAmt)) return no('910', 'Request parameter error: totals do not add up');
+        const k = key(b) + '|P|' + b.invcNo;
+        if (st.purchases[k]) return no('994', 'There is an overlapped Data');
+        st.purchases[k] = b;
+        if (b.regTyCd === 'A') st.purchases[key(b) + '|S|' + b.spplrTin + '|' + b.spplrInvcNo] = b;
+        return ok(null);
+      }
+      case 'selectImportItemList': {
+        if (!/^\d{14}$/.test(b.lastReqDt || '')) return no('910', 'Request parameter error: lastReqDt');
+        const list = [
+          { taskCd: '2239078', dclDe: '20261218', itemSeq: 1, dclNo: 'C3460-2026-MSA', hsCd: '20055900000', itemNm: 'BAKED BEANS 420G', imptItemsttsCd: '2', orgnNatCd: 'ZA', exptNatCd: 'ZA', pkg: 50, pkgUnitCd: 'CT', qty: 1200, qtyUnitCd: 'U', totWt: 540, netWt: 504, spplrNm: 'SANDBOX FOODS SA', agntNm: 'SANDBOX CLEARING LTD', invcFcurAmt: 1200, invcFcurCd: 'USD', invcFcurExcrt: 129.5 },
+          { taskCd: '2239078', dclDe: '20261218', itemSeq: 2, dclNo: 'C3460-2026-MSA', hsCd: '19053100000', itemNm: 'BISCUITS ASSORTED 200G', imptItemsttsCd: '2', orgnNatCd: 'ZA', exptNatCd: 'ZA', pkg: 20, pkgUnitCd: 'CT', qty: 480, qtyUnitCd: 'U', totWt: 110, netWt: 96, spplrNm: 'SANDBOX FOODS SA', agntNm: 'SANDBOX CLEARING LTD', invcFcurAmt: 380, invcFcurCd: 'USD', invcFcurExcrt: 129.5 }
+        ].filter((it) => !st.imports[key(b) + '|' + it.taskCd + '|' + it.itemSeq]);
+        return list.length ? ok({ itemList: list }) : no('001', 'There is no search result');
+      }
+      case 'updateImportItem': {
+        for (const f of ['taskCd', 'dclDe', 'itemSeq', 'hsCd', 'imptItemSttsCd', 'modrId', 'modrNm']) if (b[f] == null || b[f] === '') return no('910', 'Request parameter error: ' + f);
+        if (!['3', '4'].includes(b.imptItemSttsCd)) return no('910', 'Request parameter error: imptItemSttsCd');
+        if (b.imptItemSttsCd === '3' && !(b.itemCd && st.items[key(b) + '|' + b.itemCd] && b.itemClsCd)) return no('910', 'Request parameter error: itemCd/itemClsCd');
+        st.imports[key(b) + '|' + b.taskCd + '|' + b.itemSeq] = b;
+        return ok(null);
       }
       default: return no('912', 'There is a request Method error.');
     }

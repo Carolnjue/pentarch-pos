@@ -75,12 +75,13 @@ export default function ReportPage({ params, query }) {
   if (!def) return <div class="page"><Empty icon="chart" title={t('Report not found')}><Btn onClick={() => navigate('/reports')}>{t('All reports')}</Btn></Empty></div>;
   if (!can(def.perm)) return <div class="page"><PageHeader back="#/reports" title={t(def.title)} /><Empty icon="lock" title={t('You cannot open this report')} text={t('Ask the owner to give your role access in Settings → Staff & roles.')} /></div>;
   const hasData = res && !res.empty && !res.needs;
-  const sib = REPORTS.filter((r) => r.group === def.group && r.id !== def.id && can(r.perm));
+  const sib = REPORTS.filter((r) => r.group === def.group && r.id !== def.id && can(r.perm) && (!r.show || r.show()));
   return (
     <div class="page rpt">
       <PageHeader back="#/reports" title={t(def.title)} sub={t(def.desc)}
         actions={<>
-          <Btn icon="print" disabled={!hasData} onClick={() => previewPrint(reportHtml(def, res, ctx), { paper: 'a4', title: t(def.title) })}>{t('Print')}</Btn>
+          {(res?.actions || []).map((a) => <Btn icon={a.icon} variant={a.variant} data-testid={a.testid} disabled={busy} onClick={async () => { try { await a.run(); setTick((n) => n + 1); } catch (e) { toast.error(e.message || String(e)); } }}>{a.label}</Btn>)}
+          {!def.noprint && <Btn icon="print" disabled={!hasData} onClick={() => previewPrint(reportHtml(def, res, ctx), { paper: 'a4', title: t(def.title) })}>{t('Print')}</Btn>}
           <Btn icon="download" disabled={!hasData} onClick={async () => { const n = await exportXlsx(def, res, ctx); toast(t('Saved {f}', { f: n })); }}>{t('Export Excel')}</Btn>
           <Btn icon="download" variant="ghost" disabled={!hasData} onClick={() => { const n = exportCsv(def, res, ctx); toast(t('Saved {f}', { f: n })); }}>{t('Export CSV')}</Btn>
         </>} />

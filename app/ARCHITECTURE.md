@@ -206,3 +206,21 @@ Modules `modules/inventory` (nav **Stock**, order 25) and `modules/purchasing` (
   and added once it has closed, otherwise the cashier is told; the sale-complete screen forwards scans to the next sale.
 * QA hook `window.__runReport(id, ctx)` builds one report from cold (cache cleared) and returns the build time; the
   report speed check uses the best of three cold builds.
+
+## 14. eTIMS round 4 (1.4.0): purchases, imports, X/Z/PLU, copies, month-end
+
+* Purchases: `core/purchasing.js` queues deliveries and returns to suppliers (`goods_received.etims`) when eTIMS is
+  on; `core/etims.js` `submitPurchase` sends `insertTrnsPurchase` and the stock in/out. Supplier invoices and customs
+  imports sent to the PIN: `fetchSupplierInvoices` / `acceptSupplierInvoice`, `fetchImports` / `decideImport`, UI
+  `modules/purchasing/FromKra.jsx` (route `/purchasing/kra`, tab shown only when eTIMS is connected). Fetched lists
+  are kept in `meta` (`etims_kra_purchases`, `etims_kra_imports`).
+* Reports: `lib/etimsDaily.js` (pure builders for §15–18 and the reconciliation) and `core/etimsReports.js` (reads
+  this till's documents; Z reports in the new synced ledger table `etims_reports`, schema VERSION 3). Report
+  definitions `etims-x`, `etims-z`, `etims-plu`, `etims-recon` use two small extensions of the report page: `show()`
+  (hide until eTIMS is connected) and `res.actions` (buttons such as *Run Z report*); `noprint` hides the A4 print.
+* Copies: `modules/sell/receipt.js` prints the original once (`sale.printed_at`), everything after is `ctx.copy`;
+  templates and ESC/POS add the COPY marks and the CS/CC label (`receiptLabel` in `lib/etims.js`).
+* Month-end pack: `ReportsHome.jsx` builds up to 12 reports for last or this month and `format.js` `exportPack`
+  writes them into one workbook (Contents sheet + each report's sheets).
+* App version comes from `package.json` through Vite `define` (`__APP_VERSION__`), used in the TIS designation.
+

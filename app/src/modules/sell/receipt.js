@@ -7,7 +7,7 @@ import { previewPrint } from '../../ui/printpreview.jsx';
 import { promptText, toast } from '../../ui/overlay.jsx';
 import { money, kes } from '../../lib/money.js';
 import { waLink, normPhone } from '../../lib/util.js';
-import { audit } from '../../db/repo.js';
+import { audit, patch } from '../../db/repo.js';
 import { t } from '../../i18n/index.js';
 
 export async function receiptCtx(sale, extra = {}) {
@@ -15,32 +15,44 @@ export async function receiptCtx(sale, extra = {}) {
   const branch = S.branches.value.find((b) => b.id === sale.branch_id) || S.branch.value;
   return { business: S.business.value, branch, settings: S.settings.value, cashier: cashier?.name || '', customer, ...extra };
 }
+/**
+ * Print a receipt. TIS spec §11: only the first print of a sale is the NORMAL receipt; every later print (a reprint,
+ * "Print again" on the done screen, or the 2nd+ of several copies) is marked COPY and counted in the X/Z reports.
+ */
 export async function printReceipt(sale, { copy = false, paper } = {}) {
   sale = (await db().sales.get(sale.id)) || sale; // latest copy: eTIMS signature may have arrived since
-  const ctx = await receiptCtx(sale, { copy });
+  if (!copy && sale.printed_at) copy = true;
   const st = S.settings.value;
+  const n = copy ? 1 : Math.max(1, Number(st.print_copies) || 1);
+  const ctx = await receiptCtx(sale, { copy });
+  const ctxCopy = copy ? ctx : { ...ctx, copy: true };
+  const done = async () => {
+    if (!copy) await patch('sales', sale.id, { printed_at: Date.now() }, { force: true, silent: true }).catch(() => {});
+    const copies = copy ? 1 : n - 1;
+    if (copies > 0) await audit('receipt.reprint', 'sales', sale.id, { no: sale.no, total: sale.total, copies });
+  };
   if (['usb', 'serial', 'network'].includes(st.printer_mode) && paper !== 'a4') {
     // direct ESC/POS: no dialog; pulse the drawer on cash sales when the owner switched that on
     try {
       const { receiptEscpos, sendEscpos } = await import('../../print/escpos.js');
       const drawer = !copy && st.drawer_on_cash && sale.payments?.some((p) => p.method === 'cash');
-      const n = copy ? 1 : Number(st.print_copies) || 1;
-      for (let i = 0; i < n; i++) await sendEscpos(receiptEscpos(sale, ctx, { drawer: drawer && i === 0 }));
-      if (copy) await audit('receipt.reprint', 'sales', sale.id, { no: sale.no });
+      for (let i = 0; i < n; i++) await sendEscpos(receiptEscpos(sale, i === 0 ? ctx : ctxCopy, { drawer: drawer && i === 0 }));
+      await done();
       return;
     } catch (e) {
       toast.warn(t('Receipt printer did not answer ({e}). Using the print dialog instead.', { e: e.message || e }));
     }
   }
-  const html = await receiptHtml(sale, ctx, { paper });
-  await printHtml(html, { copies: copy ? 1 : Number(S.settings.value.print_copies) || 1 });
-  if (copy) await audit('receipt.reprint', 'sales', sale.id, { no: sale.no });
+  await printHtml(await receiptHtml(sale, ctx, { paper }), { copies: 1 });
+  for (let i = 1; i < n; i++) await printHtml(await receiptHtml(sale, ctxCopy, { paper }), { copies: 1 });
+  await done();
 }
 export async function previewReceipt(sale, { copy = false, actions } = {}) {
   sale = (await db().sales.get(sale.id)) || sale;
+  if (!copy && sale.printed_at) copy = true;
   const ctx = await receiptCtx(sale, { copy });
   const html = await receiptHtml(sale, ctx);
-  if (copy) audit('receipt.reprint', 'sales', sale.id, { no: sale.no });
+  if (copy) audit('receipt.reprint', 'sales', sale.id, { no: sale.no, total: sale.total, copies: 1 });
   return previewPrint(html, { title: t('Receipt {no}', { no: sale.no }), paper: S.settings.value.receipt_width || 80, actions });
 }
 export async function previewInvoice(sale) {

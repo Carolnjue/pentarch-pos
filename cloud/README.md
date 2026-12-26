@@ -143,14 +143,16 @@ fake KRA with `define( 'PPC_ETIMS_SANDBOX_URL', 'http://127.0.0.1:8089/etims-api
 | Method | Path | Auth | Body / query → response |
 |---|---|---|---|
 | POST | `/etims/init` | device | `{tin, bhf_id, dvc_srl_no}` → KRA's `selectInitOsdcInfo` answer plus `env`. The communication key (`cmcKey`) is stored sealed in the option `ppc_etims_{tenant}` and removed from the answer. 422 `etims_bad_input`; 502 `etims_unreachable`. |
-| POST | `/etims/send` | device | `{op, body}`; `op` is one of `selectCodeList`, `selectItemClsList`, `saveItem`, `insertStockIO`, `saveStockMaster`, `saveTrnsSalesOsdc`, `selectNoticeList`. `tin`, `bhfId` and `cmcKey` are always taken from the server record. 400 `etims_bad_op`; 409 `etims_not_initialised`; 502. |
+| POST | `/etims/send` | device | `{op, body}`; `op` is one of `selectCodeList`, `selectItemClsList`, `saveItem`, `insertStockIO`, `saveStockMaster`, `saveTrnsSalesOsdc`, `selectNoticeList`, `selectTrnsPurchaseSalesList`, `insertTrnsPurchase`, `selectImportItemList`, `updateImportItem`. `tin`, `bhfId` and `cmcKey` are always taken from the server record. 400 `etims_bad_op`; 409 `etims_not_initialised`; 502. |
 | GET | `/etims/status` | device | `{configured, env, tin, bhf_id, sdc_id, mrc_no, taxpayer}` (or `{configured:false, env}`) — never the key. |
 
-Test: `node app/dev/fake-kra.mjs --port 8089 &` then `php cloud/qa/etims-php-test.php` (12 checks).
+Test: `node app/dev/fake-kra.mjs --port 8089 &` then `php cloud/qa/etims-php-test.php` (14 checks).
+
+The app's Z reports sync as the ledger entity `etims_reports` (no server change: any valid entity name is stored).
 
 **Pentarch Local Bridge** (`tools/local-bridge/`, Node 18+) runs on the till computer, on `127.0.0.1:9101`. It relays
 raw ESC/POS jobs to network printers (TCP 9100) and eTIMS calls to a VSCU JAR on the shop network, and accepts only
-private-network targets and the POS origins. See its README.
+private-network targets and the POS origins. Shop staff install it on Windows with `tools/local-bridge/windows/install.bat`, which sets it up as a service that starts with Windows. Linux uses `linux/install-linux.sh` (systemd). See its README.
 
 ### Agents (SPEC §6)
 

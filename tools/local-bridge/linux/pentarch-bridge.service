@@ -1,0 +1,19 @@
+# Pentarch Local Bridge — systemd service (Linux tills). Installed by install-linux.sh.
+[Unit]
+Description=Pentarch Local Bridge (network receipt printers and KRA VSCU for Pentarch POS)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=PPB_PORT=9101
+ExecStart=/usr/bin/env node /opt/pentarch/local-bridge/bridge.mjs
+Restart=always
+RestartSec=5
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

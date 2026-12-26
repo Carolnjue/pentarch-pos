@@ -15,7 +15,7 @@ import { patch, save, audit } from '../db/repo.js';
 import { on, emit } from '../lib/bus.js';
 import * as S from '../state.js';
 import { Cloud, ApiError } from '../sync/api.js';
-import { OPS, RESULT, PERMANENT, itemCode, itemPayload, salePayload, stockIOPayload, stockMasterPayload, signedFrom, nextRetry, invoiceNo } from '../lib/etims.js';
+import { OPS, RESULT, PERMANENT, SAR, IMPORT_STATUS, itemCode, itemPayload, salePayload, stockIOPayload, stockMasterPayload, purchasePayload, importUpdatePayload, importUnitCost, kraPurchaseKey, kraImportKey, signedFrom, nextRetry, invoiceNo, ymdhms } from '../lib/etims.js';
 
 export const cfg = () => S.settings.value.etims || {};
 export const etimsActive = () => !S.isDemo?.value && ['oscu', 'vscu'].includes(cfg().mode) && !!cfg().initialised_at;
@@ -57,6 +57,8 @@ export async function initialise({ mode, tin, bhf_id, dvc_srl_no, vscu_url, brid
     initialised_at: Date.now(), default_cls: cfg().default_cls || ''
   };
   await saveCfg(next);
+  // receipts must show the PIN KRA signs for: fill the business PIN if it was left empty
+  if (!S.business.value?.kra_pin && tin) { const { saveBusiness } = await import('../auth/session.js'); await saveBusiness({ kra_pin: String(tin).toUpperCase() }, 'business.kra_pin'); }
   await audit('etims.init', 'business', S.business.value?.id, { mode, tin, bhf_id, env: next.env, sdc_id: next.sdc_id });
   return next;
 }
@@ -185,6 +187,136 @@ async function submitSaleStock(sale) {
   await patch('sales', sale.id, { etims: { ...sale.etims, stock: 'sent' } }, { force: true, silent: true });
 }
 
+
+/* ---------- purchases and imports (OSCU §3.3.5, §3.3.7) ---------- */
+const devNo = () => Number(S.device.value?.no || 1) % 100;
+async function nextSeq(key) { const n = ((await getMeta(key)) || 0) + 1; await setMeta(key, n); return n; }
+/** Stock in/out number for purchases and imports: device × 1,000,000 + 900,000 + counter (sales use their invoice number). */
+const nextSarNo = async () => devNo() * 1e6 + 900000 + (await nextSeq('etims_sar_seq'));
+async function sendStock(type, at, docLines, sarNo) {
+  const c = cfg();
+  const prods = new Map((await db().products.bulkGet([...new Set(docLines.map((l) => l.product_id))])).filter(Boolean).map((p) => [p.id, p]));
+  const lines = docLines.filter((l) => prods.get(l.product_id)?.etims?.item_cd && prods.get(l.product_id)?.track_stock !== false).map((l) => {
+    const p = prods.get(l.product_id);
+    return { product_id: p.id, item_cd: p.etims.item_cd, item_cls: p.etims_cls || c.default_cls, name: p.name, unit: p.unit, qty: Math.abs(l.qty), cost: l.unit_cost || l.cost || p.cost || 0, tax: p.tax, expiry: l.expiry };
+  });
+  if (!lines.length) return;
+  const r = await send('stockIO', stockIOPayload({ sarNo, type, at, lines }, c, user()));
+  if (r.resultCd !== RESULT.OK && r.resultCd !== RESULT.OVERLAPPED) throw Object.assign(new Error(`insertStockIO ${r.resultCd} ${r.resultMsg || ''}`), { code: r.resultCd });
+  const { stockOf } = await import('../db/catalog.js');
+  for (const l of lines) await send('stockMaster', stockMasterPayload(l.item_cd, Math.max(0, stockOf(l.product_id)), c, user()));
+}
+/**
+ * A delivery (goods received) or a return to the supplier → insertTrnsPurchase, then stock in (02) / out (12).
+ * Imports approved from a customs declaration only move stock (01): KRA already has the declaration.
+ */
+async function submitPurchase(doc) {
+  const c = cfg();
+  const e0 = doc.etims || {};
+  if (!e0.import && !e0.purchase_done) {
+    const codes = await ensureItems(doc.lines.map((l) => l.product_id));
+    const prods = new Map((await db().products.bulkGet([...new Set(doc.lines.map((l) => l.product_id))])).filter(Boolean).map((p) => [p.id, p]));
+    const supplier = doc.supplier_id ? await db().suppliers.get(doc.supplier_id) : null;
+    const orig = doc.kind === 'return' && doc.grn_id ? await db().goods_received.get(doc.grn_id) : null;
+    let invcNo = e0.invc_no;
+    for (let k = 0; k < 10; k++) {
+      const first = !invcNo;
+      if (!invcNo) invcNo = devNo() * 1e6 + ((await getMeta('etims_pchs_offset')) || 0) + (await nextSeq('etims_pchs_seq'));
+      doc = await patch('goods_received', doc.id, { etims: { ...(doc.etims || {}), invc_no: invcNo } }, { force: true, silent: true });
+      const body = purchasePayload(doc, c, { invcNo, orgInvcNo: orig?.etims?.invc_no || 0, codes, cls: await clsOf(doc.lines.map((l) => l.product_id)), taxOf: (id) => prods.get(id)?.tax || 'B', supplier, user: user(), fromKra: e0.from_kra || null });
+      const r = await send('purchase', body);
+      if (r.resultCd === RESULT.OVERLAPPED && first) { await setMeta('etims_pchs_offset', ((await getMeta('etims_pchs_offset')) || 0) + 100000); invcNo = null; continue; }
+      if (r.resultCd === RESULT.OVERLAPPED) throw Object.assign(new Error('KRA already has a purchase with this number. Check in the eTIMS portal before retrying.'), { code: '994' });
+      if (r.resultCd !== RESULT.OK) throw Object.assign(new Error(`${r.resultCd} ${r.resultMsg || ''}`.trim()), { code: r.resultCd });
+      break;
+    }
+    doc = await patch('goods_received', doc.id, { etims: { ...doc.etims, purchase_done: Date.now() } }, { force: true, silent: true });
+  } else if (e0.import) await ensureItems(doc.lines.map((l) => l.product_id));
+  const sar = doc.etims.sar_no || (await nextSarNo());
+  doc = await patch('goods_received', doc.id, { etims: { ...doc.etims, sar_no: sar } }, { force: true, silent: true });
+  await sendStock(e0.import ? SAR.IMPORT : doc.kind === 'return' ? SAR.RETURN_OUT : SAR.PURCHASE, doc.created_at, doc.lines, sar);
+  const out = await patch('goods_received', doc.id, { etims: { ...doc.etims, status: 'signed', signed_at: Date.now(), env: c.env || 'sandbox', tries: doc.etims?.tries || 0 } }, { force: true, silent: true });
+  emit('etims', { id: doc.id, status: 'signed' });
+  return out;
+}
+
+/** Supplier invoices issued to this PIN through eTIMS that are not yet confirmed here (selectTrnsPurchaseSalesList). */
+export async function fetchSupplierInvoices() {
+  const c = cfg();
+  const r = await send('purchaseList', { tin: c.tin, bhfId: c.bhf_id, lastReqDt: (await getMeta('etims_pchs_last_req')) || '20200101000000' });
+  if (r.resultCd !== RESULT.OK && r.resultCd !== RESULT.NO_RESULT) throw Object.assign(new Error(`${r.resultCd} ${r.resultMsg || ''}`.trim()), { code: r.resultCd });
+  const have = (await getMeta('etims_kra_purchases')) || {};
+  for (const p of r.data?.saleList || []) { const key = kraPurchaseKey(p); if (!have[key]) have[key] = { ...p, key, state: 'new', fetched_at: Date.now() }; }
+  await setMeta('etims_kra_purchases', have);
+  if (r.resultDt) await setMeta('etims_pchs_last_req', r.resultDt);
+  return Object.values(have).sort((a, b) => String(b.cfmDt || b.salesDt).localeCompare(String(a.cfmDt || a.salesDt)));
+}
+export const kraPurchases = async () => Object.values((await getMeta('etims_kra_purchases')) || {}).sort((a, b) => String(b.cfmDt || b.salesDt).localeCompare(String(a.cfmDt || a.salesDt)));
+/** Match a supplier's line to one of our products: barcode, then our eTIMS item code, then the same name. */
+export async function matchKraLine(l) {
+  const ps = (await db().products.toArray()).filter((p) => !p.deleted);
+  const nm = (x) => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return (l.bcd && ps.find((p) => p.barcode === l.bcd || p.barcodes?.includes(l.bcd))) || ps.find((p) => p.etims?.item_cd && p.etims.item_cd === l.itemCd) || ps.find((p) => nm(p.name) === nm(l.itemNm)) || null;
+}
+/**
+ * Confirm a supplier's eTIMS invoice: receive the goods into stock (a normal delivery, so cost, supplier balance and
+ * reports all follow) and send it to KRA as an automatic purchase. map: { itemSeq → product_id }.
+ */
+export async function acceptSupplierInvoice(inv, map) {
+  const { receiveGoods, saveSupplier } = await import('./purchasing.js');
+  let sup = (await db().suppliers.toArray()).find((x) => !x.deleted && (x.kra_pin === inv.spplrTin || x.name?.toLowerCase() === String(inv.spplrNm || '').toLowerCase()));
+  if (!sup) sup = await saveSupplier({ name: inv.spplrNm || inv.spplrTin, kra_pin: inv.spplrTin, phone: '' });
+  const lines = (inv.itemList || []).map((l) => ({ product_id: map[l.itemSeq], qty: Number(l.qty) || 0, cost: Math.round(((Number(l.totAmt) || 0) * 100) / (Number(l.qty) || 1)), spplr_item_cd: l.itemCd, spplr_item_cls: l.itemClsCd, spplr_item_nm: l.itemNm }));
+  if (lines.some((l) => !l.product_id)) throw new Error('Choose a product for every line');
+  const grn = await receiveGoods({ supplier_id: sup.id, supplier_invoice_no: String(inv.spplrInvcNo), lines, note: 'KRA eTIMS invoice ' + inv.spplrTin + '/' + inv.spplrInvcNo,
+    etims: { status: 'queued', from_kra: { spplrTin: inv.spplrTin, spplrBhfId: inv.spplrBhfId || null, spplrNm: inv.spplrNm || null, spplrInvcNo: inv.spplrInvcNo } } });
+  const have = (await getMeta('etims_kra_purchases')) || {};
+  have[inv.key] = { ...have[inv.key], state: 'accepted', grn_id: grn.id, at: Date.now() };
+  await setMeta('etims_kra_purchases', have);
+  await audit('etims.purchase_accept', 'goods_received', grn.id, { supplier: inv.spplrNm, invoice: inv.spplrInvcNo, total: Math.round((Number(inv.totAmt) || 0) * 100) });
+  processQueue().catch(() => {});
+  return grn;
+}
+/** Imported goods declared at customs for this PIN (selectImportItemList). */
+export async function fetchImports() {
+  const c = cfg();
+  const r = await send('importList', { tin: c.tin, bhfId: c.bhf_id, lastReqDt: (await getMeta('etims_impt_last_req')) || '20200101000000' });
+  if (r.resultCd !== RESULT.OK && r.resultCd !== RESULT.NO_RESULT) throw Object.assign(new Error(`${r.resultCd} ${r.resultMsg || ''}`.trim()), { code: r.resultCd });
+  const have = (await getMeta('etims_kra_imports')) || {};
+  for (const it of r.data?.itemList || []) { const key = kraImportKey(it); if (!have[key]) have[key] = { ...it, key, state: 'new', fetched_at: Date.now() }; }
+  await setMeta('etims_kra_imports', have);
+  if (r.resultDt) await setMeta('etims_impt_last_req', r.resultDt);
+  return Object.values(have).sort((a, b) => String(b.dclDe).localeCompare(String(a.dclDe)));
+}
+export const kraImports = async () => Object.values((await getMeta('etims_kra_imports')) || {}).sort((a, b) => String(b.dclDe).localeCompare(String(a.dclDe)));
+/** Approve an import line into a product (stock in at landed cost, then stock to KRA as 01), or reject it. */
+export async function decideImport(it, { product_id = null, approve = true, remark = null } = {}) {
+  const c = cfg();
+  let itemCd = null, itemClsCd = c.default_cls || null, grn = null;
+  if (approve) {
+    if (!product_id) throw new Error('Choose the product this import is');
+    itemCd = (await ensureItems([product_id])).get(product_id);
+    const p = await db().products.get(product_id);
+    itemClsCd = p.etims_cls || c.default_cls;
+  }
+  const r = await send('importUpdate', importUpdatePayload(it, c, { itemCd, itemClsCd, status: approve ? IMPORT_STATUS.APPROVED : IMPORT_STATUS.CANCELLED, remark, user: user() }));
+  if (r.resultCd !== RESULT.OK) throw Object.assign(new Error(`${r.resultCd} ${r.resultMsg || ''}`.trim()), { code: r.resultCd });
+  if (approve) {
+    const { receiveGoods, saveSupplier } = await import('./purchasing.js');
+    const nm = it.spplrNm || it.agntNm || 'Import';
+    let sup = (await db().suppliers.toArray()).find((x) => !x.deleted && x.name?.toLowerCase() === String(nm).toLowerCase());
+    if (!sup) sup = await saveSupplier({ name: nm, phone: '' });
+    grn = await receiveGoods({ supplier_id: sup.id, supplier_invoice_no: it.dclNo, lines: [{ product_id, qty: Number(it.qty) || 0, cost: importUnitCost(it) }], note: 'Customs declaration ' + it.dclNo + ' item ' + it.itemSeq,
+      etims: { status: 'queued', import: { taskCd: it.taskCd, dclNo: it.dclNo, itemSeq: it.itemSeq } } });
+  }
+  const have = (await getMeta('etims_kra_imports')) || {};
+  have[it.key] = { ...have[it.key], state: approve ? 'approved' : 'rejected', grn_id: grn?.id || null, at: Date.now() };
+  await setMeta('etims_kra_imports', have);
+  await audit(approve ? 'etims.import_approve' : 'etims.import_reject', 'goods_received', grn?.id || null, { dcl: it.dclNo, item: it.itemNm, qty: it.qty });
+  if (grn) processQueue().catch(() => {});
+  return grn;
+}
+
 /* ---------- queue worker ---------- */
 let running = null;
 const WINDOW = 45 * 86400e3; // documents older than 45 days that never signed need the owner's attention, not silent retries
@@ -194,7 +326,8 @@ export async function pending() {
   const rets = await db().returns.where('created_at').above(since).filter((r) => !r.deleted && r.etims && r.etims.status !== 'signed').toArray();
   const stock = await db().sales.where('created_at').above(since).filter((s) => s.etims?.status === 'signed' && s.etims.stock === 'queued' && s.status !== 'void').toArray();
   const voids = await db().sales.where('created_at').above(since).filter((s) => s.status === 'void' && s.etims?.status === 'signed' && !s.etims.void_cn).toArray();
-  return { sales, returns: rets, stock, voids };
+  const purchases = (await db().goods_received.where('created_at').above(since).toArray()).filter((d) => !d.deleted && d.etims && d.etims.status !== 'signed');
+  return { sales, returns: rets, stock, voids, purchases };
 }
 async function fail(entity, doc, err) {
   const tries = (doc.etims?.tries || 0) + 1;
@@ -227,9 +360,10 @@ export function processQueue({ force = false, onlyId = null } = {}) {
       for (const r of q.returns.filter((x) => x.etims.status !== 'error' && due(x))) { try { await submitReturn(r); out.signed++; } catch (e) { await fail('returns', r, e); out.failed++; } }
       for (const s of q.voids) { try { await submitVoid(s); out.signed++; } catch (e) { console.warn('etims void', e); out.failed++; break; } }
       for (const s of (await pending()).stock) { try { await submitSaleStock(s); } catch (e) { console.warn('etims stock', e); break; } }
+      for (const d of q.purchases.filter((x) => x.etims.status !== 'error' && due(x)).sort((a, b) => a.created_at - b.created_at)) { try { await submitPurchase(d); out.signed++; } catch (e) { await fail('goods_received', d, e); out.failed++; if (!e.code) break; } }
     }
     const left = await pending();
-    out.waiting = left.sales.length + left.returns.length + left.voids.length;
+    out.waiting = left.sales.length + left.returns.length + left.voids.length + left.purchases.length;
     await setMeta('etims_last_run', { at: Date.now(), ...out });
     emit('etims', { status: 'run', ...out });
     return out;
@@ -253,7 +387,7 @@ export function startEtims() {
   if (started) return; started = true;
   const kick = () => etimsActive() && processQueue().catch((e) => console.warn('etims', e));
   on('sale', () => setTimeout(kick, 400));
-  on('change', (e) => e === 'returns' && setTimeout(kick, 600)); // returns and voids also go to KRA (credit notes)
+  on('change', (e) => (e === 'returns' || e === 'goods_received') && setTimeout(kick, 600)); // returns and voids also go to KRA (credit notes)
   window.addEventListener('online', kick);
   setInterval(kick, 60000);
   setTimeout(kick, 3000);

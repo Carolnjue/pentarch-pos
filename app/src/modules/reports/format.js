@@ -65,6 +65,34 @@ export async function exportXlsx(def, res, ctx) {
   const X = await import('../../lib/xlsx.js');
   const b = S.business.value || {};
   const title = res.title ? t(def.title) + ' — ' + res.title : t(def.title);
+  const sheets = reportSheets(X, def, res, ctx);
+  const name = `${def.id}-${ctx.range ? dayKey(ctx.from) + '_' + dayKey(ctx.to - 1) : dayKey(Date.now())}.xlsx`;
+  download(name, X.workbook(sheets, { title, company: b.name || '' }));
+  return name;
+}
+
+/**
+ * Month-end pack: several reports in one workbook — a Contents sheet, then each report's summary and tables
+ * (sheet names start with the report's short name so the accountant can find them).
+ * items: [{ def, res, ctx, short }]
+ */
+export async function exportPack(items, { name, title }) {
+  const X = await import('../../lib/xlsx.js');
+  const b = S.business.value || {};
+  const contents = [[{ v: b.name || 'Pentarch POS', s: 'title' }], [{ v: title, s: 'text_b' }], [{ v: t('Exported {d} from Pentarch POS', { d: new Date().toLocaleString('en-KE') }), s: 'note' }], [],
+    [{ v: t('Report'), s: 'head' }, { v: t('Period'), s: 'head' }, { v: t('In one sentence'), s: 'head' }]];
+  const sheets = [];
+  for (const it of items) {
+    contents.push([{ v: t(it.def.title) }, { v: periodText(it.ctx) }, { v: it.res.sentence || '' }]);
+    for (const sh of reportSheets(X, it.def, it.res, it.ctx)) sheets.push({ ...sh, name: it.short + ' · ' + sh.name });
+  }
+  download(name, X.workbook([{ name: t('Contents'), cols: [34, 26, 80], rows: contents }, ...sheets], { title, company: b.name || '' }));
+  return name;
+}
+
+function reportSheets(X, def, res, ctx) {
+  const b = S.business.value || {};
+  const title = res.title ? t(def.title) + ' — ' + res.title : t(def.title);
   const numStyle = { money: 'money', int: 'int', qty: 'qty', pct: 'pct', datetime: 'date', date: 'date' };
   const cellOf = (c, r) => {
     const v = raw(c, r);
@@ -129,9 +157,7 @@ export async function exportXlsx(def, res, ctx) {
     const widths = cols.map((c, i) => Math.min(48, Math.max(10, String(c.label).length + 2, ...tb.rows.slice(0, 200).map((r) => String(cellText(c, r)).length + 2))));
     sheets.push({ name: tb.title || t(def.title), cols: widths, rows, freeze: 1 });
   }
-  const name = `${def.id}-${ctx.range ? dayKey(ctx.from) + '_' + dayKey(ctx.to - 1) : dayKey(Date.now())}.xlsx`;
-  download(name, X.workbook(sheets, { title, company: b.name || '' }));
-  return name;
+  return sheets;
 }
 
 /** A4 print document. */
