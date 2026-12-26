@@ -1,6 +1,6 @@
 // Tender (payment) dialog: cash with quick notes, M-Pesa (STK via cloud or code), card, bank, credit, points, split; then receipt.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { openModal, useEscape, toast, confirm } from '../../ui/overlay.jsx';
+import { openModal, useEscape, toast, confirm, hasModal } from '../../ui/overlay.jsx';
 import { Btn, Icon, Kbd, Input, NumPad, Badge } from '../../ui/kit.jsx';
 import { money, kes, parseMoney } from '../../lib/money.js';
 import { isMpesaCode, normPhone, prettyPhone, waLink, sleep } from '../../lib/util.js';
@@ -17,6 +17,8 @@ import { cart, totals, clearCart } from './cart.js';
 import { printReceipt, previewReceipt, whatsappReceipt, smsReceipt, previewInvoice } from './receipt.js';
 import { pickCustomer } from './dialogs.jsx';
 import { setCustomer } from './cart.js';
+import { on, emit } from '../../lib/bus.js';
+import { etimsActive, signNow } from '../../core/etims.js';
 
 export const METHODS = [
   { id: 'cash', label: 'Cash', icon: 'cash', color: '#0A7F7B' },
@@ -77,7 +79,10 @@ function Tender({ close, method: initial, shares = 0 }) {
       if (st.sound_on_scan) beep('done');
       clearCart();
       setDone(sale);
-      if (st.auto_print) printReceipt(sale).catch(() => {});
+      // eTIMS strict mode: the receipt prints only after KRA signs it (TIS spec, receipt §10); otherwise it is queued
+      const strict = etimsActive() && st.etims?.strict;
+      if (strict) signNow(sale.id).then((s2) => { if (st.auto_print && s2?.etims?.status === 'signed') printReceipt(s2).catch(() => {}); });
+      else if (st.auto_print) printReceipt(sale).catch(() => {});
     } catch (e) {
       console.error(e);
       toast.error(t('Could not save the sale: {e}', { e: e.message }));
@@ -155,7 +160,9 @@ function Tender({ close, method: initial, shares = 0 }) {
   const keyRef = useRef(null);
   keyRef.current = (e) => {
     if (done) { if (e.key === 'Enter') { e.preventDefault(); finish(); } else if (e.key.toLowerCase() === 'p' && !e.ctrlKey) { e.preventDefault(); printReceipt(done); } return; }
-    if (e.altKey && /^Digit[1-6]$/.test(e.code)) { const m = methods[+e.code.slice(5) - 1]; if (m) { e.preventDefault(); pick(m.id); } }
+    if (e.altKey && /^Digit[1-6]$/.test(e.code)) { const m = methods[+e.code.slice(5) - 1]; if (m) { e.preventDefault(); pick(m.id); } return; }
+    // peak hours: F4 then Enter = exact cash, even before the amount box has focus
+    if (e.key === 'Enter' && method === 'cash' && (!e.target?.closest?.('.tender') || !(/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target?.tagName)))) { e.preventDefault(); e.stopPropagation(); charge(); }
   };
   useLayoutEffect(() => {
     const h = (e) => keyRef.current(e);
@@ -246,8 +253,25 @@ function Tender({ close, method: initial, shares = 0 }) {
   );
 }
 
-function Done({ sale, onNew }) {
-  const [ms] = useState(sale._ms);
+function Done({ sale: first, onNew }) {
+  const [ms] = useState(first._ms);
+  const [sale, setSale] = useState(first);
+  // the till keeps up with eTIMS signing while this screen is open
+  useEffect(() => on('etims', async (e) => { if (!e?.id || e.id === first.id) { const s = await db().sales.get(first.id); if (s) setSale({ ...s, _ms: first._ms }); } }), []);
+  // peak-hour flow: scanning the next customer's first item starts the new sale straight away
+  useEffect(() => {
+    const queue = []; let closing = false, timer = 0;
+    let waits = 0;
+    const flush = () => { if (hasModal() && waits++ < 20) { timer = setTimeout(flush, 60); return; } timer = 0; for (const c of queue.splice(0)) emit('scan', c.code, { target: null, forwarded: true, prefix: c.prefix }); };
+    return on('scan', (code, meta) => {
+      if (meta?.forwarded) return;
+      if (meta) meta.handled = true;
+      queue.push({ code, prefix: meta?.prefix }); // keep every scan that arrives while this screen closes, in order
+      if (!closing) { closing = true; onNew(); }
+      if (!timer) timer = setTimeout(flush, 120);
+    });
+  }, []);
+  const et = sale.etims;
   return (
     <div class="overlay">
       <div class="modal" role="dialog" aria-modal="true" aria-label={t('Sale complete')}>
@@ -257,6 +281,8 @@ function Done({ sale, onNew }) {
             <h2>{t('Sale complete')}</h2>
             <div class="mute small" style={{ marginTop: '4px' }}>{t('Receipt')} <b class="mono" style={{ color: 'var(--text)' }}>{sale.no}</b> · {money(sale.total)} · {ms} ms</div>
           </div>
+          {et && <div class={'callout small ' + (et.status === 'signed' ? 'ok' : et.status === 'error' ? 'bad' : '')} style={{ marginTop: '12px' }} data-testid="etims-status"><Icon name={et.status === 'signed' ? 'check' : et.status === 'error' ? 'alert' : 'clock'} size={16} />
+            <span>{et.status === 'signed' ? <>KRA eTIMS · CU Invoice <b class="mono">{et.cu_invoice_no}</b>{et.env !== 'production' ? ' · ' + t('sandbox') : ''}</> : et.status === 'error' ? t('KRA eTIMS refused this sale: {e}', { e: et.last_error || '' }) : t('Sending to KRA eTIMS…')}</span></div>}
           {sale.change > 0 && <div class="change-big" style={{ margin: '16px 0 4px' }}><div class="bold">{t('Give change')}</div><div class="v">{money(sale.change)}</div></div>}
           {sale.balance > 0 && <div class="callout warn" style={{ marginTop: '12px' }}><Icon name="credit" /><span>{t('{a} added to {name}’s account', { a: money(sale.balance), name: sale.customer_name })}</span></div>}
           {sale.points_earned > 0 && <div class="callout" style={{ marginTop: '12px' }}><Icon name="star" /><span>{t('{n} loyalty points earned', { n: sale.points_earned })}</span></div>}

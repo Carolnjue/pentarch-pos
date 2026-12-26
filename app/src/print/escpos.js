@@ -5,6 +5,7 @@ import * as S from '../state.js';
 import { kes, money } from '../lib/money.js';
 import { receiptQr } from '../lib/barcode.js';
 import { methodLabel } from './templates.js';
+import { dash4, scuDateTime, receiptQrData, cuInvoiceNo } from '../lib/etims.js';
 import { t } from '../i18n/index.js';
 
 const ESC = 0x1b, GS = 0x1d;
@@ -100,7 +101,21 @@ export async function reconnectPrinter() {
   return !!conn;
 }
 export async function disconnectPrinter() { try { await conn?.close(); } catch {} conn = null; }
+/** Network printer (TCP 9100) through the Pentarch Local Bridge on this computer — browsers cannot open raw TCP sockets. */
+export async function sendNetwork(bytes, st = S.settings.value) {
+  const host = String(st.printer_host || '').trim();
+  if (!host) throw new Error(t('Enter the printer’s IP address in Settings → Printing.'));
+  const bridge = String(st.bridge_url || 'http://127.0.0.1:9101').replace(/\/+$/, '');
+  let res;
+  try {
+    res = await fetch(`${bridge}/print?host=${encodeURIComponent(host)}&port=${Number(st.printer_port) || 9100}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes });
+  } catch { throw new Error(t('Pentarch Local Bridge is not running on this computer.')); }
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || !j.ok) throw new Error(j.message || `HTTP ${res.status}`);
+  return j.bytes;
+}
 export async function sendEscpos(bytes) {
+  if (printerMode() === 'network') return sendNetwork(bytes);
   if (!(await reconnectPrinter())) throw new Error(t('Printer not connected. Settings → Printing → Connect printer.'));
   try { await conn.write(bytes); } catch (e) { conn = null; throw e; }
 }
@@ -119,6 +134,10 @@ export function receiptEscpos(sale, ctx, { drawer = false } = {}) {
   if (b.kra_pin) p.line('KRA PIN ' + b.kra_pin);
   p.align('left').rule();
   p.align('center').bold().line(sale.status === 'void' ? 'VOID' : sale.balance > 0 ? t('CREDIT SALE INVOICE') : t('SALES RECEIPT')).bold(false).align('left');
+  // sandbox = TRAINING receipt (TIS spec §11): label above the items and the notice below the totals, both at least
+  // twice the size of the TOTAL line (1×2), so 2×4
+  const training = ['oscu', 'vscu'].includes(st.etims?.mode) && !!st.etims?.initialised_at && st.etims?.env !== 'production';
+  if (training) p.align('center').bold().size(2, 4).line('TRAINING').size(1, 1).bold(false).align('left');
   p.pair(t('Receipt') + ' ' + sale.no, new Date(sale.created_at).toLocaleString('en-KE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }));
   if (st.receipt_show_cashier && ctx.cashier) p.line(t('Served by') + ': ' + ctx.cashier);
   if (ctx.customer) p.line(t('Customer') + ': ' + ctx.customer.name);
@@ -136,6 +155,7 @@ export function receiptEscpos(sale, ctx, { drawer = false } = {}) {
   if (sale.service_charge) p.pair(t('Service charge'), kes(sale.service_charge));
   if (sale.rounding) p.pair(t('Rounding'), kes(sale.rounding));
   p.bold().size(1, 2).pair(t('TOTAL'), money(sale.total)).size(1, 1).bold(false);
+  if (training) p.align('center').bold().size(2, 4).line('THIS IS NOT AN').line('OFFICIAL RECEIPT').size(1, 1).bold(false).align('left');
   if (b.vat_registered && sale.tax_total) p.pair(t('VAT included'), kes(sale.tax_total));
   p.rule();
   for (const x of sale.payments) p.pair(methodLabel(x.method) + (x.ref ? ' ' + x.ref : ''), kes(x.tendered || x.amount));
@@ -143,10 +163,22 @@ export function receiptEscpos(sale, ctx, { drawer = false } = {}) {
   if (sale.balance) p.bold().pair(t('Balance on account'), kes(sale.balance)).bold(false);
   const mp = st.mpesa_type === 'paybill' && st.mpesa_paybill ? `M-Pesa Paybill ${st.mpesa_paybill}${st.mpesa_account ? ' Acc ' + st.mpesa_account : ''}` : st.mpesa_till ? `M-Pesa Till ${st.mpesa_till}` : '';
   if (mp) { p.rule(); p.align('center').bold().line(mp).bold(false).align('left'); }
-  if (st.etims_enabled) {
-    const e = sale.etims || {}; const signed = !!(e.signed_at && e.cu_invoice_no);
-    p.rule(); p.align('center').line('KRA eTIMS' + (signed ? '' : ' - ' + t('DEMO, not submitted to KRA'))).align('left');
-    p.pair(t('CU invoice no.'), e.cu_invoice_no || 'DEMO');
+  if (st.etims_enabled || st.etims?.initialised_at) {
+    const e = sale.etims || {};
+    p.rule();
+    if (e.status === 'signed') {
+      const { date, time } = scuDateTime(e.sdc_date_time);
+      p.align('center').bold().line('SCU INFORMATION').bold(false).align('left');
+      p.pair('Date: ' + date, 'Time: ' + time).pair('CU ID', e.sdc_id || '').pair('CU Invoice No.', e.cu_invoice_no || cuInvoiceNo(e)).pair(t('Receipt counter'), `${e.rcpt_no}/${e.tot_rcpt_no} ${e.env !== 'production' ? 'TS' : 'NS'}`);
+      p.line('Internal Data:').bold().line(dash4(e.intrl_data)).bold(false).line('Receipt Signature:').bold().line(dash4(e.rcpt_sign)).bold(false);
+      p.align('center').qr(e.qr || receiptQrData(e), colsFor(st.receipt_width) === 32 ? 4 : 5).line();
+      if (e.env !== 'production') p.line(t('KRA eTIMS sandbox'));
+      p.align('left');
+    } else if (st.etims?.initialised_at) {
+      p.align('center').bold().line('SCU INFORMATION').bold(false).line(t('Waiting for KRA eTIMS')).align('left');
+    } else {
+      p.align('center').line('KRA eTIMS - ' + t('DEMO, not submitted to KRA')).align('left');
+    }
   }
   const foot = br?.receipt_footer || st.receipt_footer;
   p.rule().align('center');
@@ -157,10 +189,10 @@ export function receiptEscpos(sale, ctx, { drawer = false } = {}) {
   return p.cut().bytes();
 }
 
-export function testEscpos() {
-  const st = S.settings.value; const p = new Escpos(colsFor(st.receipt_width));
-  p.align('center').bold().size(2, 2).line('Pentarch POS').size(1, 1).bold(false).line(t('Printer test')).line(new Date().toLocaleString('en-KE')).align('left').rule();
-  p.pair(t('Paper width'), (st.receipt_width || 80) + ' mm').pair(t('Columns'), String(p.cols)).pair('Connection', conn?.name || '-').rule();
+export function testEscpos({ st = S.settings.value, at = new Date(), connection } = {}) {
+  const p = new Escpos(colsFor(st.receipt_width));
+  p.align('center').bold().size(2, 2).line('Pentarch POS').size(1, 1).bold(false).line(t('Printer test')).line(at.toISOString().slice(0, 16).replace('T', ' ')).align('left').rule();
+  p.pair(t('Paper width'), (st.receipt_width || 80) + ' mm').pair(t('Columns'), String(p.cols)).pair('Connection', connection || conn?.name || (st.printer_mode === 'network' ? `${st.printer_host}:${st.printer_port || 9100}` : '-')).rule();
   p.line('0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ').pair('Unga 2kg x 3', 'KES 495.00').rule('=');
   return p.qr('PPOS:TEST', 5).line().cut().bytes();
 }

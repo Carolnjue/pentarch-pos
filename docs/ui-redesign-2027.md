@@ -211,9 +211,42 @@ Screenshots: `/home/claude/out/pos/` (`d*` desktop, `m*` phone, `p-*` presets).
 
 - **Gap:** there is no real KRA eTIMS signing yet.
   - Mitigation: it is clearly labelled.
-  - Next step: an eTIMS OSCU/VSCU integration (cloud side).
+  - Next step: an eTIMS OSCU/VSCU integration (cloud side). *Third pass: built against KRA's sandbox — see §7.*
 - **Gap:** WebUSB on Windows needs WinUSB or a serial port.
   - Mitigation: the print dialog fallback always works.
 - **Gap:** M-Pesa STK needs Daraja keys per business; without them the till asks for the code.
   - Mitigation: none in the app; this is unchanged from 2026.
 - **Closed in the second pass:** quick-key pages; dead-stock report about 3× faster (reads only the moves of items that did not sell); a code-split screen could hang on its loading skeleton if a background preload finished between render and effect (`lib/lazy.jsx` now re-renders and retries); phone top bar truncated page titles (the shift and language chips moved into the user menu on phones); phone tables could be cut off (pixel column widths become proportional on phones).
+
+## 7. Third pass — depth and polish (1.3.0)
+
+No new product areas. What changed, by persona:
+
+**Supermarket cashier at peak** (10 customers × 6 items, scans 90 ms apart, F4 + Enter to pay)
+- Enter pays the exact cash amount even when focus is still behind the Pay window.
+- Scanning on the sale-complete screen starts the next sale with that item — no "New sale" press.
+- No scan is lost: bursts split by a busy CPU are re-joined, scans are handled one at a time, and a scan that lands
+  while a window is closing is added when it closes (this race dropped about one scan in 36 before). If a window
+  stays open, the till says "Scan not added" instead of dropping it silently.
+- Price check (Ctrl+I, also in More) answers without touching the sale.
+
+**Hardware store owner, 4,000 SKUs**
+- Sell opens in about 60 ms and search answers in about 135 ms; the list says when only the best 40 of more matches
+  are shown and how to narrow it.
+- Duplicate clear button in the search box removed.
+
+**Bar manager closing a shift**
+- Close shift lists open tables, tabs and held sales with their value, links to the tables, and asks before closing
+  with orders open; it shows voids, discounts and returns; a cash difference needs a note.
+- It also warns when sales of the shift are still waiting for KRA eTIMS.
+
+**Pharmacist (batch and expiry)**
+- The cart line shows the batch that will be sold and its expiry ("expires in 12 days").
+- FEFO skips expired batches; an item whose stock has all expired cannot be sold and the message says where to
+  write it off.
+
+**eTIMS and printing**
+- KRA eTIMS OSCU/VSCU layer, sandbox only, TRAINING receipts — `docs/etims.md`.
+- Printer test page and byte-level golden receipts for 58 and 80 mm; network printers (TCP 9100) through the Pentarch
+  Local Bridge alongside WebUSB and Web Serial.
+

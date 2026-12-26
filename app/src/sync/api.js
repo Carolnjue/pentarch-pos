@@ -40,6 +40,9 @@ export const Cloud = {
   pull: (since, limit = 1000) => api('GET', `/sync/pull?since=${encodeURIComponent(since)}&limit=${limit}`, null, { timeout: 45000 }),
   stk: (b) => api('POST', '/mpesa/stk', b),
   stkStatus: (id) => api('GET', '/mpesa/stk/' + encodeURIComponent(id)),
+  etimsInit: (b) => api('POST', '/etims/init', b, { timeout: 30000 }),
+  etims: (op, body) => api('POST', '/etims/send', { op, body }, { timeout: 30000 }),
+  etimsStatus: () => api('GET', '/etims/status'),
   config: () => api('GET', '/public/config', null, { token: null }),
   demoBooking: (b) => api('POST', '/public/demo-booking', b, { token: null })
 };

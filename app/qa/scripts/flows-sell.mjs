@@ -166,8 +166,10 @@ await step('close shift with denomination count (Z report), open new shift', asy
   await shot(page, '18-shift');
   await page.getByRole('button', { name: 'Close shift' }).click(); await page.waitForSelector('.modal');
   await page.getByLabel('Count of 1,000').fill('3'); await page.getByLabel('Count of 500').fill('2'); await page.getByLabel('Count of 100').fill('7');
+  await page.getByLabel('Notes').fill('KES 50 short: change given from own pocket at 6 pm');
   await shot(page, '19-close-shift');
   await page.getByRole('button', { name: /Close shift & print Z/ }).click();
+  if (await page.getByRole('button', { name: 'Close shift anyway' }).count()) await page.getByRole('button', { name: 'Close shift anyway' }).click();
   await page.waitForSelector('iframe[title="Print preview"]'); await sleep(500);
   await shot(page, '20-z-report');
   await page.keyboard.press('Escape'); await sleep(200);

@@ -1,576 +1,683 @@
 ===== npm test --silent
 TAP version 13
-#   search over 20k: 1.91 ms/query
-# Subtest: money parsing & formatting
-ok 1 - money parsing & formatting
+# Subtest: VSCU through the bridge: init, saveItems, saveSales; public targets refused
+ok 1 - VSCU through the bridge: init, saveItems, saveSales; public targets refused
   ---
-  duration_ms: 1.785574
+  duration_ms: 53.784408
+  type: 'test'
+  ...
+#   search over 20k: 2.26 ms/query
+# Subtest: money parsing & formatting
+ok 2 - money parsing & formatting
+  ---
+  duration_ms: 1.783748
   type: 'test'
   ...
 # Subtest: VAT-inclusive tax by eTIMS code
-ok 2 - VAT-inclusive tax by eTIMS code
+ok 3 - VAT-inclusive tax by eTIMS code
   ---
-  duration_ms: 0.248971
+  duration_ms: 0.211347
   type: 'test'
   ...
 # Subtest: EAN-13 check digits & internal codes
-ok 3 - EAN-13 check digits & internal codes
+ok 4 - EAN-13 check digits & internal codes
   ---
-  duration_ms: 0.733337
+  duration_ms: 0.778677
   type: 'test'
   ...
 # Subtest: scale barcodes (weight / price embedded)
-ok 4 - scale barcodes (weight / price embedded)
+ok 5 - scale barcodes (weight / price embedded)
   ---
-  duration_ms: 0.324504
+  duration_ms: 0.278128
   type: 'test'
   ...
 # Subtest: cart totals: discounts, allocation, tax, rounding
-ok 5 - cart totals: discounts, allocation, tax, rounding
+ok 6 - cart totals: discounts, allocation, tax, rounding
   ---
-  duration_ms: 1.270394
+  duration_ms: 1.30446
   type: 'test'
   ...
 # Subtest: unit price: wholesale tiers, UoM, branch price
-ok 6 - unit price: wholesale tiers, UoM, branch price
+ok 7 - unit price: wholesale tiers, UoM, branch price
   ---
-  duration_ms: 0.205509
+  duration_ms: 0.252913
   type: 'test'
   ...
 # Subtest: promotions
-ok 7 - promotions
+ok 8 - promotions
   ---
-  duration_ms: 0.453573
+  duration_ms: 0.372956
   type: 'test'
   ...
 # Subtest: stock derivation from the ledger, FEFO, moving average
-ok 8 - stock derivation from the ledger, FEFO, moving average
+ok 9 - stock derivation from the ledger, FEFO, moving average
   ---
-  duration_ms: 0.30526
+  duration_ms: 0.336489
   type: 'test'
   ...
 # Subtest: ULID, SHA-256, phone & M-Pesa code
-ok 9 - ULID, SHA-256, phone & M-Pesa code
+ok 10 - ULID, SHA-256, phone & M-Pesa code
   ---
-  duration_ms: 0.982611
+  duration_ms: 1.10676
   type: 'test'
   ...
 # Subtest: CSV round trip
-ok 10 - CSV round trip
+ok 11 - CSV round trip
   ---
-  duration_ms: 0.545768
+  duration_ms: 0.49973
   type: 'test'
   ...
 # Subtest: search: ranking, typo tolerance and 20k speed
-ok 11 - search: ranking, typo tolerance and 20k speed
+ok 12 - search: ranking, typo tolerance and 20k speed
   ---
-  duration_ms: 96.747281
+  duration_ms: 106.740964
   type: 'test'
   ...
 # Subtest: licence evaluation (trial, grace, expired, offline cache)
-ok 12 - licence evaluation (trial, grace, expired, offline cache)
+ok 13 - licence evaluation (trial, grace, expired, offline cache)
   ---
-  duration_ms: 0.483827
+  duration_ms: 0.815036
   type: 'test'
   ...
 # Subtest: licence: server grace_days, and prices from /licence or /public/config
-ok 13 - licence: server grace_days, and prices from /licence or /public/config
+ok 14 - licence: server grace_days, and prices from /licence or /public/config
   ---
-  duration_ms: 0.468363
+  duration_ms: 0.610455
   type: 'test'
   ...
 # Subtest: sync apply rule: strictly newer versions win, ledger rows included (sale → void)
-ok 14 - sync apply rule: strictly newer versions win, ledger rows included (sale → void)
+ok 15 - sync apply rule: strictly newer versions win, ledger rows included (sale → void)
   ---
-  duration_ms: 6.788747
+  duration_ms: 4.973278
+  type: 'test'
+  ...
+# Subtest: golden: 80 mm receipt (48 columns) with SCU block and drawer pulse
+ok 16 - golden: 80 mm receipt (48 columns) with SCU block and drawer pulse
+  ---
+  duration_ms: 7.824756
+  type: 'test'
+  ...
+# Subtest: golden: 58 mm receipt (32 columns)
+ok 17 - golden: 58 mm receipt (32 columns)
+  ---
+  duration_ms: 2.420388
+  type: 'test'
+  ...
+# Subtest: golden: printer test pages
+ok 18 - golden: printer test pages
+  ---
+  duration_ms: 0.777396
+  type: 'test'
+  ...
+# Subtest: network path: Local Bridge forwards the exact bytes to a TCP 9100-style printer
+ok 19 - network path: Local Bridge forwards the exact bytes to a TCP 9100-style printer
+  ---
+  duration_ms: 133.911043
+  type: 'test'
+  ...
+# Subtest: formats: EAT timestamps, item codes, invoice numbers, units
+ok 20 - formats: EAT timestamps, item codes, invoice numbers, units
+  ---
+  duration_ms: 0.928838
+  type: 'test'
+  ...
+# Subtest: sale payload: KRA field names, VAT-inclusive taxable amounts per tax type, payment type
+ok 21 - sale payload: KRA field names, VAT-inclusive taxable amounts per tax type, payment type
+  ---
+  duration_ms: 1.212437
+  type: 'test'
+  ...
+# Subtest: round trip with the fake KRA sandbox: init → items → sale → credit note → stock
+ok 22 - round trip with the fake KRA sandbox: init → items → sale → credit note → stock
+  ---
+  duration_ms: 2.389126
+  type: 'test'
+  ...
+# Subtest: receipt fields: dashes every 4 characters, SCU date and time, QR string (TIS spec 6.23)
+ok 23 - receipt fields: dashes every 4 characters, SCU date and time, QR string (TIS spec 6.23)
+  ---
+  duration_ms: 0.332671
   type: 'test'
   ...
 # Subtest: ledger running balance per branch, before/after
-ok 15 - ledger running balance per branch, before/after
+ok 24 - ledger running balance per branch, before/after
   ---
-  duration_ms: 1.308812
+  duration_ms: 1.388811
   type: 'test'
   ...
 # Subtest: landed cost: extra costs shared by value, by qty when costs are zero
-ok 16 - landed cost: extra costs shared by value, by qty when costs are zero
+ok 25 - landed cost: extra costs shared by value, by qty when costs are zero
   ---
-  duration_ms: 0.259886
+  duration_ms: 0.249521
   type: 'test'
   ...
 # Subtest: moving average cost on receiving
-ok 17 - moving average cost on receiving
+ok 26 - moving average cost on receiving
   ---
-  duration_ms: 0.132591
+  duration_ms: 0.143884
   type: 'test'
   ...
 # Subtest: supplier account: returns and payments pay the oldest deliveries first
-ok 18 - supplier account: returns and payments pay the oldest deliveries first
+ok 27 - supplier account: returns and payments pay the oldest deliveries first
   ---
-  duration_ms: 0.382374
+  duration_ms: 0.395944
   type: 'test'
   ...
 # Subtest: reorder suggestion covers 14 days of sales, at least the reorder quantity
-ok 19 - reorder suggestion covers 14 days of sales, at least the reorder quantity
+ok 28 - reorder suggestion covers 14 days of sales, at least the reorder quantity
   ---
-  duration_ms: 0.226987
+  duration_ms: 0.177923
   type: 'test'
   ...
 # Subtest: count variance with KES value
-ok 20 - count variance with KES value
+ok 29 - count variance with KES value
   ---
-  duration_ms: 0.25877
+  duration_ms: 0.253906
   type: 'test'
   ...
 # Subtest: expiry days and buckets
-ok 21 - expiry days and buckets
+ok 30 - expiry days and buckets
   ---
-  duration_ms: 0.294792
+  duration_ms: 0.341762
   type: 'test'
   ...
 # Subtest: purchase order status from deliveries
-ok 22 - purchase order status from deliveries
+ok 31 - purchase order status from deliveries
   ---
-  duration_ms: 0.192367
+  duration_ms: 0.200407
   type: 'test'
   ...
 # Subtest: transfer receipt split over sent batches; repack cost
-ok 23 - transfer receipt split over sent batches; repack cost
+ok 32 - transfer receipt split over sent batches; repack cost
   ---
-  duration_ms: 0.30117
+  duration_ms: 0.277818
+  type: 'test'
+  ...
+# Subtest: xlsx column names and dates
+ok 33 - xlsx column names and dates
+  ---
+  duration_ms: 0.843373
+  type: 'test'
+  ...
+# Subtest: xlsx workbook is a valid zip with formulas, numbers and escaped text
+ok 34 - xlsx workbook is a valid zip with formulas, numbers and escaped text
+  ---
+  duration_ms: 51.336401
+  type: 'test'
+  ...
+# Subtest: ESC/POS builder: init, columns, QR, drawer, cut; ASCII folding
+ok 35 - ESC/POS builder: init, columns, QR, drawer, cut; ASCII folding
+  ---
+  duration_ms: 1.659553
+  type: 'test'
+  ...
+# Subtest: scale barcode for 1.250 kg round-trips (till test fixture)
+ok 36 - scale barcode for 1.250 kg round-trips (till test fixture)
+  ---
+  duration_ms: 0.423144
   type: 'test'
   ...
 # Subtest: sales totals ignore voids and subtract refunds
-ok 24 - sales totals ignore voids and subtract refunds
+ok 37 - sales totals ignore voids and subtract refunds
   ---
-  duration_ms: 2.218464
+  duration_ms: 3.038703
   type: 'test'
   ...
 # Subtest: VAT by eTIMS code with returns matched to the sale line
-ok 25 - VAT by eTIMS code with returns matched to the sale line
+ok 38 - VAT by eTIMS code with returns matched to the sale line
   ---
-  duration_ms: 0.346944
+  duration_ms: 0.387159
   type: 'test'
   ...
 # Subtest: profit & loss: sales − returns − VAT − COGS − expenses − pay-outs
-ok 26 - profit & loss: sales − returns − VAT − COGS − expenses − pay-outs
+ok 39 - profit & loss: sales − returns − VAT − COGS − expenses − pay-outs
   ---
-  duration_ms: 0.401989
+  duration_ms: 0.477555
   type: 'test'
   ...
 # Subtest: debtors aging buckets and payments allocated
-ok 27 - debtors aging buckets and payments allocated
+ok 40 - debtors aging buckets and payments allocated
   ---
-  duration_ms: 0.609115
+  duration_ms: 0.512281
   type: 'test'
   ...
 # Subtest: stock valuation, low stock, expiry and dead stock
-ok 28 - stock valuation, low stock, expiry and dead stock
+ok 41 - stock valuation, low stock, expiry and dead stock
   ---
-  duration_ms: 0.80501
+  duration_ms: 0.927898
   type: 'test'
   ...
 # Subtest: exceptions summary and staff commission
-ok 29 - exceptions summary and staff commission
+ok 42 - exceptions summary and staff commission
   ---
-  duration_ms: 0.392769
+  duration_ms: 0.467722
   type: 'test'
   ...
 # Subtest: purchases are net of supplier returns; balance = deliveries − returns − payments (refund = negative payment)
-ok 30 - purchases are net of supplier returns; balance = deliveries − returns − payments (refund = negative payment)
+ok 43 - purchases are net of supplier returns; balance = deliveries − returns − payments (refund = negative payment)
   ---
-  duration_ms: 0.578181
+  duration_ms: 0.558701
   type: 'test'
   ...
-1..30
-# tests 30
+1..43
+# tests 43
 # suites 0
-# pass 30
+# pass 43
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 353.185352
+# duration_ms 976.221674
 ===== node scripts/i18n-check.mjs
-strings: 2830 · translated: 2830 · missing: 0
+strings: 2933 · translated: 2933 · missing: 0
 ===== node qa/scripts/smoke.mjs
-demo ready in 2242 ms
+demo ready in 2294 ms
 smoke: no console errors
 ===== node qa/scripts/flows-sell.mjs
    cart total KES 735
-✔ scan adds items (wedge detection), repeat scan merges (936 ms)
-✔ search + Enter adds; 3* prefix multiplies (464 ms)
-✔ cash sale with quick note + change (1213 ms)
-✔ M-Pesa sale with code format check (1240 ms)
-   split MGD1-002084 cash:100 + mpesa:230
-✔ split payment: cash 100 + M-Pesa rest (2481 ms)
-   payment allocations 6
-✔ credit sale to customer + later payment (3535 ms)
-✔ hold & recall (2954 ms)
+✔ scan adds items (wedge detection), repeat scan merges (1029 ms)
+✔ search + Enter adds; 3* prefix multiplies (467 ms)
+✔ cash sale with quick note + change (1247 ms)
+✔ M-Pesa sale with code format check (1239 ms)
+   split MGD1-002102 cash:100 + mpesa:230
+✔ split payment: cash 100 + M-Pesa rest (2799 ms)
+   payment allocations 7
+✔ credit sale to customer + later payment (3380 ms)
+✔ hold & recall (2971 ms)
    after 10% discount KES 387
-✔ line edit: discount within limit, price change (1745 ms)
-✔ return part of a sale + return slip (4141 ms)
+✔ line edit: discount within limit, price change (1482 ms)
+✔ return part of a sale + return slip (3461 ms)
    void moves 1
-✔ void a sale (reason, stock reversed, audited) (4140 ms)
-✔ cashier needs manager PIN to void (2119 ms)
-✔ close shift with denomination count (Z report), open new shift (2284 ms)
-audit actions: discount.apply=111, shift.close=30, sale.void=26, purchase.receive=6, sale.return=8, price.change=2, user.login=5, purchase.return=1, supplier.payment=1, drawer.open=2, stock.adjust=5, stock.count=1, po.create=1, sale.create=5, customer.payment=1, sale.hold=1, user.lock=2, override.grant=1, shift.open=1
+✔ void a sale (reason, stock reversed, audited) (4037 ms)
+✔ cashier needs manager PIN to void (2277 ms)
+✔ close shift with denomination count (Z report), open new shift (2522 ms)
+audit actions: discount.apply=113, shift.close=30, sale.void=26, purchase.receive=6, sale.return=8, price.change=2, purchase.return=1, supplier.payment=1, user.login=5, stock.adjust=5, stock.count=1, drawer.open=2, po.create=1, sale.create=5, customer.payment=1, sale.hold=1, user.lock=2, override.grant=1, shift.open=1
 flows-sell: no console errors
 ===== node qa/scripts/flows-products.mjs
-✔ products list (virtualised) + low stock filter (635 ms)
+✔ products list (virtualised) + low stock filter (827 ms)
    variants 6 barcodes ok true
-✔ add product with size × colour variants (1352 ms)
-✔ sell a variant via the size/colour picker (622 ms)
-✔ print labels: 38×25 and A4 3×8 preview (2063 ms)
+✔ add product with size × colour variants (1429 ms)
+✔ sell a variant via the size/colour picker (650 ms)
+✔ print labels: 38×25 and A4 3×8 preview (2085 ms)
    imported OK; error rows skipped
-✔ CSV import: template, mapping, errors, import (468 ms)
-✔ product form: More options collapsed for simple use (266 ms)
+✔ CSV import: template, mapping, errors, import (543 ms)
+✔ product form: More options collapsed for simple use (281 ms)
 flows-products: no console errors
 ===== node qa/scripts/flows-shell.mjs
-✔ command palette finds a product, a customer and a page (1409 ms)
-✔ F1 opens the keyboard shortcuts sheet (28 ms)
-✔ language switch to Kiswahili and back (1133 ms)
-✔ cashier: no Settings in the menu, void needs a manager (454 ms)
-✔ owner lets cashiers void (permission matrix) → cashier voids without a PIN (3132 ms)
-   backup records 6751 sales 2081
-   sales before 2081 after restore 2081
-✔ backup: download JSON, then restore it (type RESTORE) (4623 ms)
-   zip bytes 1387188
-✔ export everything as a CSV zip (540 ms)
-    https://wa.me/254790337451?text=*Mama Grace Duka* | Receipt MGD1-002071 · 25/12/2026, 20:48:
-✔ WhatsApp receipt opens wa.me with the receipt text (1277 ms)
-✔ receipt designer: 58 mm preview updates live (523 ms)
+✔ command palette finds a product, a customer and a page (1490 ms)
+✔ F1 opens the keyboard shortcuts sheet (27 ms)
+✔ language switch to Kiswahili and back (1157 ms)
+✔ cashier: no Settings in the menu, void needs a manager (509 ms)
+✔ owner lets cashiers void (permission matrix) → cashier voids without a PIN (3416 ms)
+   backup records 6811 sales 2099
+   sales before 2099 after restore 2099
+✔ backup: download JSON, then restore it (type RESTORE) (5406 ms)
+   zip bytes 1400023
+✔ export everything as a CSV zip (541 ms)
+    https://wa.me/254733772904?text=*Mama Grace Duka* | Receipt MGD1-002096 · 26/12/2026, 11:00:
+✔ WhatsApp receipt opens wa.me with the receipt text (1449 ms)
+✔ receipt designer: 58 mm preview updates live (530 ms)
    idle locks audited 1
-✔ idle auto-lock: set 1 minute in Selling options, then the till locks itself (1272 ms)
+✔ idle auto-lock: set 1 minute in Selling options, then the till locks itself (1349 ms)
 flows-shell: no console errors
 ===== node qa/scripts/flows-sync.mjs
 cloud: http://127.0.0.1:8787 app: http://localhost:4173/pos/
-✔ welcome → start free trial (with agent code from ?ref=) (974 ms)
-   registered Tf2d042759fd0d998 PP87533 licence trial 30d
-✔ setup wizard: all steps incl. template catalogue (3052 ms)
+✔ welcome → start free trial (with agent code from ?ref=) (1083 ms)
+   registered Tb10e2b6a49bba65a PP66462 licence trial 30d
+✔ setup wizard: all steps incl. template catalogue (3122 ms)
    sale WGS1-000001 outbox after sync 0
-✔ sale on device A pushes to cloud (2535 ms)
+✔ sale on device A pushes to cloud (2571 ms)
    B sees 1 sale(s); stock rows 1
-✔ device B signs in, pulls, sees the sale and stock (940 ms)
+✔ device B signs in, pulls, sees the sale and stock (1021 ms)
    A sees status void
-✔ void on B propagates to A (ledger row update) (4019 ms)
+✔ void on B propagates to A (ledger row update) (4037 ms)
    offline outbox 4
-   sync state {"state":"idle","pending":0,"lastAt":1798264143210,"error":"","running":false,"stage":"idle"}
+   sync state {"state":"idle","pending":0,"lastAt":1798273417821,"error":"","running":false,"stage":"idle"}
    pill Synced just now online true
    after reconnect outbox 0
    B now has 2 sales
-✔ offline: reload with no network, still sells; syncs when back (3250 ms)
-✔ licence page shows business code as M-Pesa account (423 ms)
+✔ offline: reload with no network, still sells; syncs when back (3263 ms)
+✔ licence page shows business code as M-Pesa account (390 ms)
     STK push is not set up on the cloud. Ask the customer to pay to the till and enter the cod
-✔ M-Pesa STK without Daraja keys (501) falls back to typing the code (1031 ms)
+✔ M-Pesa STK without Daraja keys (501) falls back to typing the code (1043 ms)
 flows-sync: no console errors
 ===== node qa/scripts/flows-onboarding.mjs
 cloud: http://127.0.0.1:8787 app: http://localhost:4173/pos/
    pre-registered 201
    field error: This email already has a Pentarch POS account. Use “Sign in to my busi
-✔ [mock] trial form: email already registered → field error, nothing created; fix → trial starts (1664 ms)
-   re-keyed local-01MAREAP… → T4c23b2d9464a7673 · outbox 0 · cloud has {"business":1,"branches":1,"devices":1,"users":1,"categories":6,"products":1,"stock_moves":1,"sales":1,"audit":4}
-✔ [mock] trial started offline → sells → registers when back online (5515 ms)
+✔ [mock] trial form: email already registered → field error, nothing created; fix → trial starts (1181 ms)
+   re-keyed local-01MARQ5P… → Tda2526c578812c52 · outbox 0 · cloud has {"business":1,"branches":1,"devices":1,"users":1,"categories":6,"products":1,"stock_moves":1,"sales":1,"audit":4}
+✔ [mock] trial started offline → sells → registers when back online (4227 ms)
    server seeded business: {"name":"Mama Njeri Salon","type":"salon","modules":false,"updated_at":1}
    cloud business now has modules + settings; products 34
-✔ [mock] website-started trial: first sign-in runs the wizard and completes the minimal business (5839 ms)
+✔ [mock] website-started trial: first sign-in runs the wizard and completes the minimal business (5352 ms)
 flows-onboarding: no console errors
 ===== node qa/scripts/first-time-cashier.mjs
-✔ cashier signs in by tapping her name and the PIN shown (531 ms)
-✔ opens Sell from the menu and follows the tour (2395 ms)
-✔ cash sale by tapping a product, Pay, Exact, New sale (1451 ms)
-✔ M-Pesa sale: Pay, M-Pesa, type code, Complete sale (1592 ms)
-✘ return: find receipt from the Sell screen, manager approves with PIN pad: locator.click: Timeout 30000ms exceeded.
-✔ removing an item can be undone (550 ms)
-returns recorded by cashier session: 0
-✘ expected exactly one return
+✔ cashier signs in by tapping her name and the PIN shown (533 ms)
+✔ opens Sell from the menu and follows the tour (2256 ms)
+✔ cash sale by tapping a product, Pay, Exact, New sale (1561 ms)
+✔ M-Pesa sale: Pay, M-Pesa, type code, Complete sale (1617 ms)
+✔ return: find receipt from the Sell screen, manager approves with PIN pad (2250 ms)
+✔ removing an item can be undone (454 ms)
+returns recorded by cashier session: 1
 first-time-cashier: no console errors
 ===== node qa/scripts/empty-states.mjs
-✘ typical products not added
+✔ typical products added (55 tiles) and cleared again
 empty-states: no console errors
 ===== node qa/scripts/flows-types.mjs
-✔ demo "duka": seeded data + a sale (5776 ms)
-✔ demo "minimart": seeded data + a sale (8545 ms)
-✔ demo "hardware": seeded data + a sale (3673 ms)
-✔ demo "agrovet": seeded data + a sale (4246 ms)
-✔ demo "pharmacy": seeded data + a sale (5823 ms)
-✔ demo "boutique": seeded data + a sale (3883 ms)
-✔ demo "electronics": seeded data + a sale (3143 ms)
-✔ demo "cosmetics": seeded data + a sale (5134 ms)
-✔ demo "butchery": seeded data + a sale (6122 ms)
-✔ demo "bakery": seeded data + a sale (4977 ms)
-✔ demo "restaurant": seeded data + a sale (5613 ms)
-✔ demo "bar": seeded data + a sale (7865 ms)
-✔ demo "salon": seeded data + a sale (3348 ms)
-✔ demo "stationery": seeded data + a sale (4151 ms)
-✔ demo "wholesale": seeded data + a sale (3827 ms)
-✔ demo "autospares": seeded data + a sale (3134 ms)
-✔ demo "gas_water": seeded data + a sale (4237 ms)
-✔ demo "other": seeded data + a sale (3189 ms)
+✔ demo "duka": seeded data + a sale (5604 ms)
+✔ demo "minimart": seeded data + a sale (8935 ms)
+✔ demo "hardware": seeded data + a sale (3615 ms)
+✔ demo "agrovet": seeded data + a sale (4150 ms)
+✔ demo "pharmacy": seeded data + a sale (4642 ms)
+✔ demo "boutique": seeded data + a sale (3315 ms)
+✔ demo "electronics": seeded data + a sale (3144 ms)
+✔ demo "cosmetics": seeded data + a sale (3893 ms)
+✔ demo "butchery": seeded data + a sale (4953 ms)
+✔ demo "bakery": seeded data + a sale (4881 ms)
+✔ demo "restaurant": seeded data + a sale (5157 ms)
+✔ demo "bar": seeded data + a sale (5396 ms)
+✔ demo "salon": seeded data + a sale (3242 ms)
+✔ demo "stationery": seeded data + a sale (4064 ms)
+✔ demo "wholesale": seeded data + a sale (3950 ms)
+✔ demo "autospares": seeded data + a sale (3090 ms)
+✔ demo "gas_water": seeded data + a sale (3968 ms)
+✔ demo "other": seeded data + a sale (3120 ms)
 ┌─────────┬───────────────┬──────────┬───────┬──────┬───────────┬───────┬─────────┬──────────────────────────────────────────────┐
 │ (index) │ type          │ products │ sales │ days │ customers │ staff │ seed_ms │ modules                                      │
 ├─────────┼───────────────┼──────────┼───────┼──────┼───────────┼───────┼─────────┼──────────────────────────────────────────────┤
-│ 0       │ 'duka'        │ 55       │ 2081  │ 30   │ 14        │ 3     │ 2345    │ 'units,credit'                               │
-│ 1       │ 'minimart'    │ 74       │ 4699  │ 30   │ 14        │ 5     │ 3590    │ 'weights,units,credit,loyalty,multi_branch'  │
-│ 2       │ 'hardware'    │ 52       │ 740   │ 30   │ 14        │ 5     │ 950     │ 'wholesale,units,credit,quotes'              │
-│ 3       │ 'agrovet'     │ 42       │ 948   │ 30   │ 14        │ 4     │ 1471    │ 'batches,units,credit'                       │
-│ 4       │ 'pharmacy'    │ 45       │ 1448  │ 30   │ 10        │ 4     │ 2470    │ 'batches,loyalty'                            │
-│ 5       │ 'boutique'    │ 59       │ 423   │ 29   │ 10        │ 3     │ 1530    │ 'variants,loyalty'                           │
-│ 6       │ 'electronics' │ 45       │ 340   │ 29   │ 14        │ 3     │ 959     │ 'serials,credit,quotes'                      │
-│ 7       │ 'cosmetics'   │ 42       │ 894   │ 29   │ 10        │ 3     │ 2087    │ 'loyalty'                                    │
-│ 8       │ 'butchery'    │ 38       │ 1824  │ 30   │ 14        │ 3     │ 2703    │ 'weights,credit'                             │
-│ 9       │ 'bakery'      │ 39       │ 1687  │ 30   │ 10        │ 3     │ 1999    │ 'quotes,recipes'                             │
-│ 10      │ 'restaurant'  │ 36       │ 1843  │ 30   │ 14        │ 5     │ 2060    │ 'restaurant,recipes'                         │
-│ 11      │ 'bar'         │ 41       │ 2265  │ 30   │ 14        │ 5     │ 3485    │ 'restaurant,units,credit'                    │
-│ 12      │ 'salon'       │ 34       │ 646   │ 30   │ 10        │ 6     │ 991     │ 'services,loyalty'                           │
-│ 13      │ 'stationery'  │ 42       │ 1375  │ 30   │ 14        │ 3     │ 1444    │ 'services,credit'                            │
-│ 14      │ 'wholesale'   │ 37       │ 986   │ 30   │ 14        │ 5     │ 1411    │ 'wholesale,units,credit,quotes,multi_branch' │
-│ 15      │ 'autospares'  │ 43       │ 506   │ 30   │ 14        │ 4     │ 967     │ 'credit,quotes'                              │
-│ 16      │ 'gas_water'   │ 40       │ 1194  │ 30   │ 14        │ 3     │ 1465    │ 'credit'                                     │
-│ 17      │ 'other'       │ 41       │ 586   │ 30   │ 14        │ 3     │ 942     │ 'services,credit,quotes'                     │
+│ 0       │ 'duka'        │ 55       │ 2099  │ 30   │ 14        │ 3     │ 2204    │ 'units,credit'                               │
+│ 1       │ 'minimart'    │ 74       │ 4728  │ 30   │ 14        │ 5     │ 3870    │ 'weights,units,credit,loyalty,multi_branch'  │
+│ 2       │ 'hardware'    │ 52       │ 749   │ 30   │ 14        │ 5     │ 1090    │ 'wholesale,units,credit,quotes'              │
+│ 3       │ 'agrovet'     │ 42       │ 958   │ 30   │ 14        │ 4     │ 1594    │ 'batches,units,credit'                       │
+│ 4       │ 'pharmacy'    │ 45       │ 1457  │ 30   │ 10        │ 4     │ 1519    │ 'batches,loyalty'                            │
+│ 5       │ 'boutique'    │ 59       │ 425   │ 30   │ 10        │ 3     │ 927     │ 'variants,loyalty'                           │
+│ 6       │ 'electronics' │ 45       │ 341   │ 30   │ 14        │ 3     │ 1002    │ 'serials,credit,quotes'                      │
+│ 7       │ 'cosmetics'   │ 42       │ 902   │ 30   │ 10        │ 3     │ 1442    │ 'loyalty'                                    │
+│ 8       │ 'butchery'    │ 38       │ 1832  │ 30   │ 14        │ 3     │ 2020    │ 'weights,credit'                             │
+│ 9       │ 'bakery'      │ 39       │ 1698  │ 30   │ 10        │ 3     │ 2000    │ 'quotes,recipes'                             │
+│ 10      │ 'restaurant'  │ 36       │ 1850  │ 30   │ 14        │ 5     │ 2061    │ 'restaurant,recipes'                         │
+│ 11      │ 'bar'         │ 41       │ 2267  │ 30   │ 14        │ 5     │ 2145    │ 'restaurant,units,credit'                    │
+│ 12      │ 'salon'       │ 34       │ 654   │ 30   │ 10        │ 6     │ 926     │ 'services,loyalty'                           │
+│ 13      │ 'stationery'  │ 42       │ 1389  │ 30   │ 14        │ 3     │ 1427    │ 'services,credit'                            │
+│ 14      │ 'wholesale'   │ 37       │ 1003  │ 30   │ 14        │ 5     │ 1529    │ 'wholesale,units,credit,quotes,multi_branch' │
+│ 15      │ 'autospares'  │ 43       │ 513   │ 30   │ 14        │ 4     │ 939     │ 'credit,quotes'                              │
+│ 16      │ 'gas_water'   │ 40       │ 1202  │ 30   │ 14        │ 3     │ 1462    │ 'credit'                                     │
+│ 17      │ 'other'       │ 41       │ 588   │ 30   │ 14        │ 3     │ 902     │ 'services,credit,quotes'                     │
 └─────────┴───────────────┴──────────┴───────┴──────┴───────────┴───────┴─────────┴──────────────────────────────────────────────┘
 flows-types: no console errors
 ===== node qa/scripts/flows-reports.mjs
-   demo seeded + dashboard in 3702 ms
-✔ dashboard: headline sentence, comparisons and every card links to its report (295 ms)
-✔ sales summary, by product, category, staff, payment, hour, customer: totals = raw sales (2258 ms)
-   P&L this month: net sales 1829485.57, expenses 89650, net 214912.82
-✔ profit, VAT by eTIMS code and profit & loss match a fresh calculation (684 ms)
-✔ stock value (from the ledger), movement, low stock, dead stock (3091 ms)
-✘ purchases by supplier, supplier balances, debtors aging and customer statement: Cannot read properties of null (reading 'tables')
-✔ expenses, shifts (Z history), exceptions, commission and activity log (1877 ms)
-✔ branch filter: one branch = that branch's raw sales (288 ms)
-✘ CSV export has every row and the totals row; A4 print preview: page.waitForEvent: Timeout 30000ms exceeded while waiting for event "download"
-✔ expenses: record from the till → shift expected cash falls, P&L includes it; delete + undo (2977 ms)
-✔ custom expense category is offered and shows in reports (2208 ms)
-✔ accountant: reports & expenses read-only, no profit & loss; stock clerk sees stock reports only (588 ms)
-✔ offline: reports and expenses open and compute with no network (3118 ms)
-✔ empty periods: every dated report explains what fills it (438 ms)
-   4646 sales in 30 days; build ms {"sales":446,"products":24,"profit":16,"vat":6,"pnl":24,"stock":9,"movement":402,"dead-stock":1044}
-✘ speed: a month of a busy shop builds in < 1 s per report: slow: [["dead-stock",1044]]
-✔ pharmacy demo: expiry report and dashboard expiry card (2562 ms)
+   demo seeded + dashboard in 3677 ms
+✔ dashboard: headline sentence, comparisons and every card links to its report (213 ms)
+✔ sales summary, by product, category, staff, payment, hour, customer: totals = raw sales (3381 ms)
+   P&L this month: net sales 1841764.93, expenses 114800, net 191786.93
+✔ profit, VAT by eTIMS code and profit & loss match a fresh calculation (1433 ms)
+✔ stock value (from the ledger), movement, low stock, dead stock (2791 ms)
+✔ purchases by supplier, supplier balances, debtors aging and customer statement (2277 ms)
+✔ expenses, shifts (Z history), exceptions, commission and activity log (2890 ms)
+✔ branch filter: one branch = that branch's raw sales (497 ms)
+   products-2026-12-01_2026-12-26.csv: 74 products, total KES 651080.5
+✔ CSV export has every row and the totals row; A4 print preview (1260 ms)
+✔ expenses: record from the till → shift expected cash falls, P&L includes it; delete + undo (2960 ms)
+✔ custom expense category is offered and shows in reports (2519 ms)
+✔ accountant: reports & expenses read-only, no profit & loss; stock clerk sees stock reports only (558 ms)
+✔ offline: reports and expenses open and compute with no network (4035 ms)
+✔ empty periods: every dated report explains what fills it (548 ms)
+   4682 sales in 30 days; cold build ms (best of 3) {"sales":288,"products":244,"profit":242,"vat":244,"pnl":245,"stock":8,"movement":315,"dead-stock":298,"aging":77}; first open in the page {"sales":346,"products":19,"profit":10,"vat":19,"pnl":10,"stock":11,"movement":390,"dead-stock":354,"aging":86}
+✔ speed: a month of a busy shop builds in < 1 s per report (6084 ms)
+✔ pharmacy demo: expiry report and dashboard expiry card (2650 ms)
 flows-reports: no console errors
 ===== node qa/scripts/flows-inventory.mjs
    GRNs 6, returns 1, POs 3 (received/sent/draft), payments 3, counts 1, transfers 2
-   ledger = stock on hand for 74 product/branch rows; suppliers owed KES 241,076.5
-✔ demo seeds deliveries, orders, payments, adjustments, a count and transfers (411 ms)
-   low stock rows 4, search "maize" 2, ledger rows 16, csv stock-ruiru-main-2026-12-26.csv
-✔ stock on hand: value at cost & retail, low-stock filter, search, CSV export, scan opens the history (1807 ms)
-   Omo 1kg: 102 → 100, audited with user
-✔ adjust stock: damaged (scan in the dialog) — move + audit (2181 ms)
+   ledger = stock on hand for 74 product/branch rows; suppliers owed KES 220,715.9
+✔ demo seeds deliveries, orders, payments, adjustments, a count and transfers (330 ms)
+   low stock rows 2, search "maize" 2, ledger rows 16, csv stock-ruiru-main-2026-12-26.csv
+✔ stock on hand: value at cost & retail, low-stock filter, search, CSV export, scan opens the history (1703 ms)
+   Omo 1kg: 48 → 46, audited with user
+✔ adjust stock: damaged (scan in the dialog) — move + audit (2006 ms)
    approved by Peter Ouma value -782000
-✔ stock clerk: a big adjustment needs a manager PIN (approved_by recorded) (2446 ms)
-   applied: 2 count moves, net -11721720 cents; uncounted items left as they were
-✔ blind stock take by the stock clerk: scan to count, type a number, manager unlocks differences, apply (5481 ms)
-✔ back to the owner (443 ms)
+✔ stock clerk: a big adjustment needs a manager PIN (approved_by recorded) (2433 ms)
+   applied: 2 count moves, net -10467760 cents; uncounted items left as they were
+✔ blind stock take by the stock clerk: scan to count, type a number, manager unlocks differences, apply (5364 ms)
+✔ back to the owner (429 ms)
    TR-FWX1-0003: sent 10, received 9 → short 1 recorded, audit transfer.discrepancy ×1
-✔ transfer: send to the other branch, receive there with a shortage (lost in transit) (3198 ms)
-✔ transfer: incoming delivery from the branch is received in full (1738 ms)
-   bag 12→11, 1 kg 901→951, cost per kg KES 156.4
-✔ repack: one 50 kg bag of sugar → 50 × 1 kg (remembered pairing, cost carried over) (1943 ms)
+✔ transfer: send to the other branch, receive there with a shortage (lost in transit) (3182 ms)
+✔ transfer: incoming delivery from the branch is received in full (1739 ms)
+   bag 23→22, 1 kg 983→1033, cost per kg KES 156.4
+✔ repack: one 50 kg bag of sugar → 50 × 1 kg (remembered pairing, cost carried over) (1942 ms)
    1 new draft order(s)
-✔ reorder suggestions → purchase orders per supplier (1140 ms)
+✔ reorder suggestions → purchase orders per supplier (1137 ms)
    WhatsApp link https://wa.me/254720300000?text=Hello%20David%2C%0APlease%20…
-✔ purchase order: print A4, send on WhatsApp (status → sent) (1796 ms)
-   GRN-FWX1-0007: total 127449.6 incl. transport 500; PO → partial; Jogoo Maize Flour 2kg cost 151.8 → 152.17; paid 1,000 on delivery
-   labels page: Print 736 labels
+✔ purchase order: print A4, send on WhatsApp (status → sent) (1749 ms)
+   GRN-FWX1-0007: total 93420 incl. transport 500; PO → partial; Jogoo Maize Flour 2kg cost 151.8 → 152.3; paid 1,000 on delivery
+   labels page: Print 620 labels
 ✔ receive against the order: partial quantity, invoice no., transport cost, part payment → PO partial, moving-average cost, labels (5924 ms)
    Kabras Sugar 1kg: +40 (2 × Bale (20))
-✔ receive without an order: scan a carton (bale of 20) → 40 pieces in stock (1823 ms)
+✔ receive without an order: scan a carton (bale of 20) → 40 pieces in stock (1785 ms)
    paid KES 5,000 (TKX4R2P9QA) allocated to 5000
-✔ suppliers: add one, pay the oldest deliveries, statement, balances (3271 ms)
-   SR-FWX1-0002: credit 303.6, stock 480 → 478
-✔ return goods to a supplier: stock out + credit on the account (1618 ms)
-   offline: Golden Fry 1L 99 → 103 (found +1, delivery +3)
-✔ offline: adjust and receive stock with no connection, pages keep working after a reload (4021 ms)
-   expired batches 4; removed 28 of batch B29569
-✔ pharmacy: receive a batch with expiry, expiry tracker (≤30/60/90), remove an expired batch (FEFO) (4984 ms)
+✔ suppliers: add one, pay the oldest deliveries, statement, balances (3170 ms)
+   SR-FWX1-0002: credit 303.6, stock 483 → 481
+✔ return goods to a supplier: stock out + credit on the account (1586 ms)
+   offline: Golden Fry 1L 81 → 85 (found +1, delivery +3)
+✔ offline: adjust and receive stock with no connection, pages keep working after a reload (3958 ms)
+   expired batches 4; removed 29 of batch B29569
+✔ pharmacy: receive a batch with expiry, expiry tracker (≤30/60/90), remove an expired batch (FEFO) (4780 ms)
    IMEIs saved in stock; lookup shows the delivery note
-✔ electronics: receive 2 phones with IMEIs (count enforced), IMEI lookup shows supplier delivery (2954 ms)
+✔ electronics: receive 2 phones with IMEIs (count enforced), IMEI lookup shows supplier delivery (2825 ms)
    cloud has suppliers 1, goods_received 1, supplier_payments 1, purchase moves 1; outbox left 0
-✔ live business: supplier, delivery, payment and stock moves sync to the cloud (8395 ms)
+✔ live business: supplier, delivery, payment and stock moves sync to the cloud (8475 ms)
 flows-inventory: no console errors
 ===== node qa/scripts/flows-restaurant.mjs
    busy 3 bill 1 ready 2
-✔ floor plan: demo tables by area, status colours, elapsed time, home widget (1017 ms)
-✔ open a free table with 3 guests → Sell with table bar (712 ms)
-✔ add food with modifiers + note and a drink, send to kitchen → one KOT per station (3934 ms)
-✔ add more → round 2 prints only the new items (1813 ms)
-✔ remove an item already sent: needs approval + reason → VOID ticket (4565 ms)
-✔ print bill → table shows "bill printed"; bill text has total and M-Pesa till (3264 ms)
+✔ floor plan: demo tables by area, status colours, elapsed time, home widget (1031 ms)
+✔ open a free table with 3 guests → Sell with table bar (653 ms)
+✔ add food with modifiers + note and a drink, send to kitchen → one KOT per station (3775 ms)
+✔ add more → round 2 prints only the new items (1746 ms)
+✔ remove an item already sent: needs approval + reason → VOID ticket (4221 ms)
+✔ print bill → table shows "bill printed"; bill text has total and M-Pesa till (3293 ms)
    lines 3 → 6
-✔ transfer T2 → T8 (KDS tickets follow), then merge T1 into it (2843 ms)
-   bill KES 3,090 → KES 2,740 part KKC1-001844
-✔ split by items: pay 1 omelette now, the rest stays on the table (3345 ms)
-✔ split equally between 3: payment screen shows shares; full payment frees the table (3861 ms)
-✔ counter sale stays a normal retail sale (order type Counter) (2703 ms)
-✔ takeaway from the Sell screen: name + phone → queue → send → statuses → pay (5194 ms)
-✔ delivery: address + rider required details, appears with rider (1469 ms)
+✔ transfer T2 → T8 (KDS tickets follow), then merge T1 into it (2811 ms)
+   bill KES 3,090 → KES 2,740 part KKC1-001851
+✔ split by items: pay 1 omelette now, the rest stays on the table (2928 ms)
+✔ split equally between 3: payment screen shows shares; full payment frees the table (3934 ms)
+✔ counter sale stays a normal retail sale (order type Counter) (2493 ms)
+✔ takeaway from the Sell screen: name + phone → queue → send → statuses → pay (5179 ms)
+✔ delivery: address + rider required details, appears with rider (1308 ms)
    tickets 9 bar 3
-✔ kitchen display: open tickets per station with timers; bump and recall (2350 ms)
-✔ waiter mode: lands on tables, opens a table, payment needs a cashier/manager PIN (3884 ms)
+✔ kitchen display: open tickets per station with timers; bump and recall (2345 ms)
+✔ waiter mode: lands on tables, opens a table, payment needs a cashier/manager PIN (3355 ms)
    VIP 1 at 30 330
-✔ edit layout: add a table, drag it, rename; empty state offers a typical layout (2597 ms)
-✔ service charge on dine-in only (setting) adds to table bills, not counter sales (3184 ms)
-✔ bar demo: tables + bar station tickets (3208 ms)
+✔ edit layout: add a table, drag it, rename; empty state offers a typical layout (2356 ms)
+✔ service charge on dine-in only (setting) adds to table bills, not counter sales (2781 ms)
+✔ bar demo: tables + bar station tickets (3144 ms)
 flows-restaurant: no console errors
 ===== node qa/scripts/flows-services.mjs
-✔ adding a service pops the staff picker; chip on the line changes who did it (3163 ms)
-    EN | Esther Njeri | 2 services · KES 3,900 · 30% | KES 1,520
-✔ commission report: today, by staff (service rate 40% beats staff 30%), detail, print + CSV (2301 ms)
-✔ settings: commission per staff and per service are saved (1307 ms)
-✔ appointments: today list (seeded), book a client, clash warning for same staff & time (3176 ms)
-✔ client arrived → sale opens with service, stylist and client → paid → appointment done (1951 ms)
-✔ home shows today’s appointments (619 ms)
-✔ cyber / print shop: adding services does not interrupt with a staff picker (2021 ms)
+✔ adding a service pops the staff picker; chip on the line changes who did it (3342 ms)
+    EN | Esther Njeri | 10 services · KES 9,750 · 30% | KES 3,275
+✔ commission report: today, by staff (service rate 40% beats staff 30%), detail, print + CSV (2393 ms)
+✔ settings: commission per staff and per service are saved (1355 ms)
+✔ appointments: today list (seeded), book a client, clash warning for same staff & time (3343 ms)
+✔ client arrived → sale opens with service, stylist and client → paid → appointment done (2058 ms)
+✔ home shows today’s appointments (626 ms)
+✔ cyber / print shop: adding services does not interrupt with a staff picker (1993 ms)
 flows-services: no console errors
 ===== node qa/scripts/flows-quotes.mjs
-✘ seeded quotes in every state and invoices with balances: page.waitForSelector: Timeout 30000ms exceeded.
+✔ seeded quotes in every state and invoices with balances (1023 ms)
     Q-JHB1-0008 32903
-✔ new quote: customer, items by search, qty, price change, discount, validity → saved as draft (3033 ms)
-✔ print A4 quotation; WhatsApp marks it sent (1540 ms)
-✔ convert to invoice → credit sale with due date; A4 invoice shows M-Pesa + bank + balance (2248 ms)
-✔ invoices: receive payment (oldest first) → paid; delivery note (3122 ms)
-✔ convert a quote to a cash sale: cart gets the lines + customer; quote marked sold (1877 ms)
-✔ credit limit: invoicing above the customer limit asks for manager approval (2190 ms)
-✔ settings: payment terms + bank details appear on invoices (2116 ms)
-✔ wholesale demo: quotes module on, quotes seeded (1964 ms)
+✔ new quote: customer, items by search, qty, price change, discount, validity → saved as draft (3064 ms)
+✔ print A4 quotation; WhatsApp marks it sent (1435 ms)
+✔ convert to invoice → credit sale with due date; A4 invoice shows M-Pesa + bank + balance (2211 ms)
+✔ invoices: receive payment (oldest first) → paid; delivery note (3036 ms)
+✔ convert a quote to a cash sale: cart gets the lines + customer; quote marked sold (1831 ms)
+✔ credit limit: invoicing above the customer limit asks for manager approval (1894 ms)
+✔ settings: payment terms + bank details appear on invoices (1990 ms)
+✔ wholesale demo: quotes module on, quotes seeded (1916 ms)
 flows-quotes: no console errors
 ===== node qa/scripts/flows-kds-sync.mjs
-✔ restaurant trial on device A (wizard + template menu) → typical table layout (4609 ms)
-✔ A: open T1, add food + drink, send to kitchen → pushed to the cloud (3714 ms)
-✔ B (kitchen tablet) signs in → KDS shows both tickets from A (868 ms)
-✔ B bumps both tickets → A sees the order as "Food ready" (3581 ms)
-✔ offline: A sends round 2 with no network (own KDS shows it, outbox queued), B gets it after reconnect (4494 ms)
-✔ A pays the table; B sees the order closed (paid) (3515 ms)
+✔ restaurant trial on device A (wizard + template menu) → typical table layout (4489 ms)
+✔ A: open T1, add food + drink, send to kitchen → pushed to the cloud (3713 ms)
+✔ B (kitchen tablet) signs in → KDS shows both tickets from A (893 ms)
+✔ B bumps both tickets → A sees the order as "Food ready" (3612 ms)
+✔ offline: A sends round 2 with no network (own KDS shows it, outbox queued), B gets it after reconnect (4478 ms)
+✔ A pays the table; B sees the order closed (paid) (3580 ms)
 flows-kds-sync: no console errors
 ===== node qa/scripts/flows-demo-embed.mjs
-✔ product page iframe runs the demo without remembering it (2102 ms)
-✔ then "Start free trial" (/pos/?trial=1) opens the trial form, not the demo (214 ms)
-✔ /pos/, /pos/?ref=AG-… and /pos/?welcome=1 all show Welcome after the iframe demo (1195 ms)
-✔ "Start free trial" inside the embedded demo opens the full app with the trial form (610 ms)
-✔ full-screen demo: reload stays in the demo, a new tab shows Welcome, "Leave demo" → Welcome (2321 ms)
-✔ a real business on this device always wins over the demo (1512 ms)
+✔ product page iframe runs the demo without remembering it (2256 ms)
+✔ then "Start free trial" (/pos/?trial=1) opens the trial form, not the demo (311 ms)
+✔ /pos/, /pos/?ref=AG-… and /pos/?welcome=1 all show Welcome after the iframe demo (1424 ms)
+✔ "Start free trial" inside the embedded demo opens the full app with the trial form (648 ms)
+✔ full-screen demo: reload stays in the demo, a new tab shows Welcome, "Leave demo" → Welcome (2948 ms)
+✔ a real business on this device always wins over the demo (1868 ms)
 flows-demo-embed: no console errors
 ===== node qa/scripts/first-time-cashier-p2.mjs
-✔ [restaurant] waiter signs in with her PIN and lands on the tables (784 ms)
-✔ [restaurant] waiter opens a free table for 2 and adds food (with a side) and a drink (1508 ms)
-✔ [restaurant] waiter taps "Send to kitchen" → kitchen and bar tickets (1611 ms)
-✔ [restaurant] kitchen display: tap Done on the ticket → the table shows the food is ready (1303 ms)
-✔ [restaurant] waiter prints the bill (1629 ms)
-✔ [restaurant] cashier takes payment: table → Pay → Exact → New sale; the table is free again (3942 ms)
-   Diclofenac 50mg (strip 10): sold from batch B54240 (expires 2027-10-28); later batches: B36701 2028-09-24
-✔ [pharmacy] cashier sells a batch-tracked medicine → the earliest-expiry batch leaves stock (FEFO) (3140 ms)
+✔ [restaurant] waiter signs in with her PIN and lands on the tables (729 ms)
+✔ [restaurant] waiter opens a free table for 2 and adds food (with a side) and a drink (1452 ms)
+✔ [restaurant] waiter taps "Send to kitchen" → kitchen and bar tickets (1625 ms)
+✔ [restaurant] kitchen display: tap Done on the ticket → the table shows the food is ready (1371 ms)
+✔ [restaurant] waiter prints the bill (1632 ms)
+✔ [restaurant] cashier takes payment: table → Pay → Exact → New sale; the table is free again (4225 ms)
+   Amoxil 500mg capsules (21): sold from batch B55434 (expires 2027-07-15); later batches: B85113 2028-07-09
+✔ [pharmacy] cashier sells a batch-tracked medicine → the earliest-expiry batch leaves stock (FEFO) (3293 ms)
 first-time-cashier-p2: no console errors
+===== node qa/scripts/flows-etims.mjs
+✔ trial business with the template catalogue (3825 ms)
+✔ Settings → KRA eTIMS: sandbox notice, OSCU, initialise device, item classification (1462 ms)
+✔ cash sale is signed by KRA: CU invoice on the done screen and the receipt (3311 ms)
+   retried after 1 failed attempt(s) → KRACU0000000003/2
+✔ KRA outage: the sale completes, queues, and signs after reconnect (Send now) (4393 ms)
+✔ part return is sent as a credit note (rcptTyCd R) against the signed invoice (4427 ms)
+✔ voiding a signed sale sends a full credit note (2591 ms)
+✔ strict mode: the receipt waits for the signature (TIS: no receipt before the SCU answers) (1406 ms)
+flows-etims: no console errors
+all steps passed
+===== node qa/scripts/personas.mjs
+   10 sales in 11.8 s (1.2 s per customer incl. 6 scans), 2 keys per payment, no "New sale" press needed
+✔ peak hour: 10 customers × 6 items, F4 + Enter to pay exact, next scan starts the next sale (15127 ms)
+✔ price check (Ctrl+I) answers without touching the sale (765 ms)
+   Sell open 82 ms; search after the last key 192 ms; 40 results shown
+✔ Sell opens fast with 4,000+ SKUs; search answers while typing (628 ms)
+   10 | Plumbo Bolt & nut M10 #7 | 211.50 | @ 21.15 | Edit
+✔ search by SKU and by barcode, sell 12.5 m of cable with the multiplier, wholesale at 10+ (1322 ms)
+   inventory: first rows in 103 ms
+   products: first rows in 69 ms
+✔ list view of a 400-item category, stock page and products page stay responsive (796 ms)
+   open-orders warning shown: yes
+✔ closing with tabs still open: warning with value and a way to the tables; a cash difference needs a note (2516 ms)
+✔ the cart shows the batch that will be sold — never the expired one (482 ms)
+✔ an item whose stock is all expired cannot be sold (563 ms)
+   Panadol Advance 500mg (strip 12): sold from B41170 (exp 2027-05-03); expired OLD001 left for write-off
+✔ the sale takes the first non-expired batch (FEFO without expired stock) (1305 ms)
+personas: no console errors
+all steps passed
 ===== node qa/scripts/perf.mjs
 {
- "core_js_gz_kb": 199.5,
- "core_css_gz_kb": 15.2,
- "first_load_welcome_ms": 229,
- "demo_seed_ms": 3419,
- "reload_and_index_20k_ms": 1427,
+ "core_js_gz_kb": 212.8,
+ "core_css_gz_kb": 15.5,
+ "first_load_welcome_ms": 278,
+ "demo_seed_ms": 3680,
+ "reload_and_index_20k_ms": 1462,
  "catalogue_size": 20074,
  "search": [
   {
    "q": "milk",
-   "median_ms": 1,
-   "max_ms": 7.2,
+   "median_ms": 1.8,
+   "max_ms": 3,
    "hits": 40
   },
   {
    "q": "kabras sugar",
-   "median_ms": 0.8,
-   "max_ms": 4.5,
+   "median_ms": 1,
+   "max_ms": 3.4,
    "hits": 1
   },
   {
    "q": "jogo",
    "median_ms": 0.9,
-   "max_ms": 4.4,
+   "max_ms": 1.7,
    "hits": 40
   },
   {
    "q": "premium soap 1kg",
-   "median_ms": 7.3,
-   "max_ms": 10.4,
+   "median_ms": 7.1,
+   "max_ms": 9.4,
    "hits": 0
   },
   {
    "q": "6160000012345",
-   "median_ms": 0.8,
+   "median_ms": 0.7,
    "max_ms": 0.9,
    "hits": 1
   },
   {
    "q": "P1999",
-   "median_ms": 0.5,
-   "max_ms": 0.6,
+   "median_ms": 0.6,
+   "max_ms": 1,
    "hits": 11
   },
   {
    "q": "brokside",
-   "median_ms": 1.8,
-   "max_ms": 2.6,
+   "median_ms": 1.7,
+   "max_ms": 2.2,
    "hits": 40
   },
   {
    "q": "oil 2l",
-   "median_ms": 3.4,
-   "max_ms": 3.8,
+   "median_ms": 3.6,
+   "max_ms": 4.1,
    "hits": 40
   },
   {
    "q": "zzzz",
-   "median_ms": 3,
-   "max_ms": 3.2,
+   "median_ms": 3.2,
+   "max_ms": 3.5,
    "hits": 0
   },
   {
    "q": "tea",
-   "median_ms": 0.7,
-   "max_ms": 1,
+   "median_ms": 0.8,
+   "max_ms": 1.1,
    "hits": 40
   }
  ],
- "search_worst_median_ms": 7.3,
+ "search_worst_median_ms": 7.1,
  "typed_search_ms": [
-  17.7,
-  33.2,
-  33.1
+  17,
+  30.8,
+  33.4
  ],
  "sale_complete_offline_ms": [
-  46,
-  73,
-  40,
-  56,
-  292,
-  263,
+  54,
+  60,
   109,
-  330
+  48,
+  85,
+  169,
+  46,
+  77
  ],
- "sale_complete_offline_median_ms": 109
+ "sale_complete_offline_median_ms": 77
 }
 ✔ performance targets met
 perf: no console errors
 ===== node qa/scripts/first-time-cashier.mjs
-✔ cashier signs in by tapping her name and the PIN shown (476 ms)
-✔ opens Sell from the menu and follows the tour (2171 ms)
-✔ cash sale by tapping a product, Pay, Exact, New sale (1505 ms)
-✔ M-Pesa sale: Pay, M-Pesa, type code, Complete sale (1623 ms)
-✘ return: find receipt from the Sell screen, manager approves with PIN pad: locator.click: Timeout 30000ms exceeded.
-✔ removing an item can be undone (537 ms)
-returns recorded by cashier session: 0
-✘ expected exactly one return
+✔ cashier signs in by tapping her name and the PIN shown (453 ms)
+✔ opens Sell from the menu and follows the tour (2257 ms)
+✔ cash sale by tapping a product, Pay, Exact, New sale (1515 ms)
+✔ M-Pesa sale: Pay, M-Pesa, type code, Complete sale (1631 ms)
+✔ return: find receipt from the Sell screen, manager approves with PIN pad (2214 ms)
+✔ removing an item can be undone (610 ms)
+returns recorded by cashier session: 1
 untranslated strings seen: none
 first-time-cashier (Kiswahili): no console errors
 ===== node qa/scripts/first-time-cashier-p2.mjs
-✔ [restaurant] waiter signs in with her PIN and lands on the tables (718 ms)
-✔ [restaurant] waiter opens a free table for 2 and adds food (with a side) and a drink (1427 ms)
-✔ [restaurant] waiter taps "Send to kitchen" → kitchen and bar tickets (1606 ms)
-✔ [restaurant] kitchen display: tap Done on the ticket → the table shows the food is ready (1383 ms)
-✔ [restaurant] waiter prints the bill (1637 ms)
-✔ [restaurant] cashier takes payment: table → Pay → Exact → New sale; the table is free again (3973 ms)
-   Amoxil 500mg capsules (21): sold from batch B55434 (expires 2027-07-15); later batches: B85113 2028-07-09
-✔ [pharmacy] cashier sells a batch-tracked medicine → the earliest-expiry batch leaves stock (FEFO) (3020 ms)
+✔ [restaurant] waiter signs in with her PIN and lands on the tables (950 ms)
+✔ [restaurant] waiter opens a free table for 2 and adds food (with a side) and a drink (1478 ms)
+✔ [restaurant] waiter taps "Send to kitchen" → kitchen and bar tickets (1650 ms)
+✔ [restaurant] kitchen display: tap Done on the ticket → the table shows the food is ready (1368 ms)
+✔ [restaurant] waiter prints the bill (1659 ms)
+✔ [restaurant] cashier takes payment: table → Pay → Exact → New sale; the table is free again (4358 ms)
+   Diclofenac 50mg (strip 10): sold from batch B54240 (expires 2027-10-28); later batches: B36701 2028-09-24
+✔ [pharmacy] cashier sells a batch-tracked medicine → the earliest-expiry batch leaves stock (FEFO) (3328 ms)
 first-time-cashier-p2 (Kiswahili): no console errors
 ===== upgrade-v1 skipped (set OLD_DIST)
 ===== real cloud not running on :8080 — skipped
@@ -583,16 +690,16 @@ visual desk: no console errors
 visual phone: no console errors
 untranslated strings seen (0):
 ===== node qa/scripts/visual-reports.mjs desk touch phone
-desk report build ms {"sales":633,"products":14,"categories":9,"staff":26,"payments":16,"hours":9,"customers":161,"profit":11,"vat":81,"pnl":22,"stock":14,"movement":482,"low-stock":2,"expiry":3,"dead-stock":843,"purchases":3,"supplier-balances":5,"aging":91,"statement":78,"expenses":8,"shifts":21,"exceptions":84,"commission":8,"audit":18}
+desk report build ms {"sales":459,"products":22,"categories":7,"staff":7,"payments":9,"hours":10,"customers":226,"profit":9,"vat":62,"pnl":20,"stock":17,"movement":402,"low-stock":3,"expiry":1,"dead-stock":8,"purchases":3,"supplier-balances":4,"aging":142,"statement":103,"expenses":7,"shifts":24,"exceptions":32,"commission":8,"audit":16}
 visual-reports desk: no console errors
-touch report build ms {"sales":506,"products":20,"categories":13,"staff":7,"payments":6,"hours":6,"customers":197,"profit":13,"vat":122,"pnl":38,"stock":9,"movement":732,"low-stock":2,"expiry":1,"dead-stock":1,"purchases":3,"supplier-balances":2,"aging":82,"statement":104,"expenses":6,"shifts":31,"exceptions":36,"commission":5,"audit":52}
+touch report build ms {"sales":325,"products":19,"categories":5,"staff":11,"payments":7,"hours":6,"customers":200,"profit":11,"vat":60,"pnl":8,"stock":11,"movement":405,"low-stock":3,"expiry":1,"dead-stock":19,"purchases":5,"supplier-balances":9,"aging":99,"statement":107,"expenses":7,"shifts":25,"exceptions":46,"commission":5,"audit":34}
 visual-reports touch: no console errors
-phone report build ms {"sales":386,"products":13,"categories":6,"staff":6,"payments":5,"hours":5,"customers":196,"profit":9,"vat":65,"pnl":12,"stock":10,"movement":784,"low-stock":9,"expiry":3,"dead-stock":657,"purchases":6,"supplier-balances":3,"aging":80,"statement":74,"expenses":6,"shifts":9,"exceptions":22,"commission":5,"audit":33}
+phone report build ms {"sales":362,"products":18,"categories":5,"staff":11,"payments":6,"hours":6,"customers":192,"profit":12,"vat":55,"pnl":21,"stock":11,"movement":501,"low-stock":2,"expiry":1,"dead-stock":11,"purchases":5,"supplier-balances":5,"aging":82,"statement":75,"expenses":7,"shifts":22,"exceptions":40,"commission":5,"audit":15}
 visual-reports phone: no console errors
 ===== node qa/scripts/visual-reports.mjs desk phone
-desk report build ms {"sales":455,"products":34,"categories":9,"staff":4,"payments":11,"hours":7,"customers":449,"profit":10,"vat":87,"pnl":12,"stock":14,"movement":387,"low-stock":1,"expiry":1,"dead-stock":1,"purchases":4,"supplier-balances":4,"aging":80,"statement":74,"expenses":7,"shifts":25,"exceptions":39,"commission":5,"audit":17}
+desk report build ms {"sales":432,"products":23,"categories":9,"staff":10,"payments":6,"hours":8,"customers":207,"profit":21,"vat":57,"pnl":9,"stock":11,"movement":378,"low-stock":2,"expiry":1,"dead-stock":11,"purchases":4,"supplier-balances":6,"aging":127,"statement":77,"expenses":8,"shifts":27,"exceptions":34,"commission":4,"audit":20}
 visual-reports desk: no console errors
-phone report build ms {"sales":291,"products":14,"categories":4,"staff":8,"payments":6,"hours":7,"customers":292,"profit":6,"vat":73,"pnl":10,"stock":9,"movement":544,"low-stock":3,"expiry":1,"dead-stock":983,"purchases":4,"supplier-balances":11,"aging":83,"statement":86,"expenses":9,"shifts":39,"exceptions":54,"commission":4,"audit":19}
+phone report build ms {"sales":280,"products":14,"categories":6,"staff":5,"payments":9,"hours":6,"customers":214,"profit":13,"vat":61,"pnl":14,"stock":15,"movement":409,"low-stock":3,"expiry":4,"dead-stock":9,"purchases":5,"supplier-balances":3,"aging":93,"statement":77,"expenses":7,"shifts":4,"exceptions":34,"commission":7,"audit":15}
 visual-reports phone: no console errors
 untranslated strings seen (0):
 ===== node qa/scripts/visual-inventory.mjs desk touch phone
@@ -609,4 +716,4 @@ visual-p2: no console errors
 untranslated strings seen (0):
 visual-p2: no console errors
 ===== summary
-passed steps: 157   failed steps: 9
+passed steps: 180   failed steps: 0

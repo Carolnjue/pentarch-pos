@@ -134,6 +134,24 @@ All API responses carry:
 
 `days_left` counts down to the end of the current phase.
 
+### KRA eTIMS — OSCU proxy (1.3.0, **sandbox only**)
+
+Design and sources: `../docs/etims.md`. The base URL is KRA's test server unless `define( 'PPC_ETIMS_PRODUCTION', true );`
+is set in `wp-config.php` — do not set it before KRA has certified Pentarch POS. Tests can point the sandbox at the
+fake KRA with `define( 'PPC_ETIMS_SANDBOX_URL', 'http://127.0.0.1:8089/etims-api/' );`.
+
+| Method | Path | Auth | Body / query → response |
+|---|---|---|---|
+| POST | `/etims/init` | device | `{tin, bhf_id, dvc_srl_no}` → KRA's `selectInitOsdcInfo` answer plus `env`. The communication key (`cmcKey`) is stored sealed in the option `ppc_etims_{tenant}` and removed from the answer. 422 `etims_bad_input`; 502 `etims_unreachable`. |
+| POST | `/etims/send` | device | `{op, body}`; `op` is one of `selectCodeList`, `selectItemClsList`, `saveItem`, `insertStockIO`, `saveStockMaster`, `saveTrnsSalesOsdc`, `selectNoticeList`. `tin`, `bhfId` and `cmcKey` are always taken from the server record. 400 `etims_bad_op`; 409 `etims_not_initialised`; 502. |
+| GET | `/etims/status` | device | `{configured, env, tin, bhf_id, sdc_id, mrc_no, taxpayer}` (or `{configured:false, env}`) — never the key. |
+
+Test: `node app/dev/fake-kra.mjs --port 8089 &` then `php cloud/qa/etims-php-test.php` (12 checks).
+
+**Pentarch Local Bridge** (`tools/local-bridge/`, Node 18+) runs on the till computer, on `127.0.0.1:9101`. It relays
+raw ESC/POS jobs to network printers (TCP 9100) and eTIMS calls to a VSCU JAR on the shop network, and accepts only
+private-network targets and the POS origins. See its README.
+
 ### Agents (SPEC §6)
 
 | Method | Path | Auth | Body → response |

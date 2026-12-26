@@ -16,9 +16,10 @@ export async function receiptCtx(sale, extra = {}) {
   return { business: S.business.value, branch, settings: S.settings.value, cashier: cashier?.name || '', customer, ...extra };
 }
 export async function printReceipt(sale, { copy = false, paper } = {}) {
+  sale = (await db().sales.get(sale.id)) || sale; // latest copy: eTIMS signature may have arrived since
   const ctx = await receiptCtx(sale, { copy });
   const st = S.settings.value;
-  if ((st.printer_mode === 'usb' || st.printer_mode === 'serial') && paper !== 'a4') {
+  if (['usb', 'serial', 'network'].includes(st.printer_mode) && paper !== 'a4') {
     // direct ESC/POS: no dialog; pulse the drawer on cash sales when the owner switched that on
     try {
       const { receiptEscpos, sendEscpos } = await import('../../print/escpos.js');
@@ -36,6 +37,7 @@ export async function printReceipt(sale, { copy = false, paper } = {}) {
   if (copy) await audit('receipt.reprint', 'sales', sale.id, { no: sale.no });
 }
 export async function previewReceipt(sale, { copy = false, actions } = {}) {
+  sale = (await db().sales.get(sale.id)) || sale;
   const ctx = await receiptCtx(sale, { copy });
   const html = await receiptHtml(sale, ctx);
   if (copy) audit('receipt.reprint', 'sales', sale.id, { no: sale.no });

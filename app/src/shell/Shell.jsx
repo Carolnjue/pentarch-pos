@@ -24,6 +24,7 @@ export function Shell() {
   useEffect(() => {
     startRouter();
     startScanner();
+    import('../core/etims.js').then((m) => m.startEtims());
     const offN = on('notify', (n) => toast(n.text, { type: n.type }));
     // Scan anywhere: on pages that have no scanner use of their own, a scan opens Sell and rings the item up.
     const SCAN_TO_SELL = ['/home', '/customers', '/reports', '/shifts', '/expenses', '/sales', '/help', '/commission', '/appointments'];

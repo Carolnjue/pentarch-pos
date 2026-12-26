@@ -336,3 +336,50 @@ function HoldName({ suggest, close }) {
     </Modal>
   );
 }
+
+/** Price check: scan or search an item to see its price, promotion and stock without adding it to the sale. */
+export const priceCheck = () => openModal((close) => <PriceCheck close={close} />);
+function PriceCheck({ close }) {
+  const [q, setQ] = useState('');
+  const [p, setP] = useState(null);
+  const [miss, setMiss] = useState('');
+  const look = async (code) => {
+    const v = String(code || '').trim();
+    if (!v) return;
+    const hit = catalog.value.byCode.get(v) || catalog.value.byCode.get(v.toUpperCase());
+    let prod = hit?.product;
+    if (!prod) { const { searchProducts } = await import('../../db/catalog.js'); prod = searchProducts(v, 1)[0]; }
+    setP(prod ? { prod, uom: hit?.uom || null } : null); setMiss(prod ? '' : v); setQ('');
+  };
+  return (
+    <Modal title={t('Price check')} icon="tag" size="sm" onClose={() => close(null)}
+      footer={<><span class="grow small mute">{t('Nothing is added to the sale.')}</span><Btn onClick={() => close(null)}>{t('Close')}</Btn></>}>
+      <input class="input" autoFocus data-scan="own" value={q} placeholder={t('Scan or type a product')} aria-label={t('Scan or type a product')}
+        onInput={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); look(e.target.value); } }} />
+      {p && <PriceCard p={p} />}
+      {miss && <div class="callout bad mt small"><Icon name="alert" size={16} />{t('Barcode {code} not found', { code: miss })}</div>}
+    </Modal>
+  );
+}
+function PriceCard({ p: { prod, uom } }) {
+  const [promo, setPromo] = useState(null);
+  useEffect(() => { import('./cart.js').then(async ({ promos }) => { const { promoFor } = await import('../../core/pricing.js'); setPromo(promoFor(prod, promos.value)); }); }, [prod.id]);
+  const stq = stockOf(prod.id);
+  const price = uom ? uom.price : prod.price;
+  return (
+    <div class="card pad mt" data-testid="price-card">
+      <div class="small mute mono">{[prod.sku, prod.barcode].filter(Boolean).join(' · ')}</div>
+      <h3 style={{ margin: '2px 0 8px' }}>{prod.name}{uom ? ' — ' + uom.name : ''}</h3>
+      <div class="row" style={{ alignItems: 'baseline' }}>
+        <span class="big-num">{money(promo ? promo.price : price)}</span>
+        {promo && <span class="mute" style={{ textDecoration: 'line-through' }}>{money(price)}</span>}
+        {promo && <Badge tone="ok">{promo.promo.name}</Badge>}
+      </div>
+      <div class="row wrap gap-l mt small">
+        {prod.wholesale_price ? <span>{t('Wholesale')} <b class="mono">{kes(prod.wholesale_price)}</b>{prod.wholesale_min_qty ? ' ' + t('from {n}', { n: prod.wholesale_min_qty }) : ''}</span> : null}
+        {prod.track_stock && <span>{t('In stock')} <b class="mono" style={{ color: stq <= (prod.reorder_level || 0) ? 'var(--coral-d)' : undefined }}>{Math.round(stq * 100) / 100} {prod.unit && prod.unit !== 'pc' ? prod.unit : ''}</b></span>}
+        {(prod.units_of_measure || []).map((u) => <span>{u.name} <b class="mono">{kes(u.price)}</b></span>)}
+      </div>
+    </div>
+  );
+}

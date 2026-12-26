@@ -171,6 +171,7 @@ Labels are English source strings; the shell translates them with `t()`. Add the
 ## 10. Testing
 * Unit: `npm test`.
 * End to end (Playwright, Chromium): build, then `npm run preview` (port 4173) and `npm run mock-cloud` (port 8787). For the real WordPress cloud run a second preview proxied to it: `POS_CLOUD=http://127.0.0.1:8080 npx vite preview --port 4174`, then `CLOUD=http://127.0.0.1:8080 BASE=http://localhost:4174/pos/ node qa/scripts/flows-sync.mjs` (same for `flows-onboarding.mjs`).
+* `qa/scripts/flows-etims.mjs` (eTIMS against the fake KRA inside the mock cloud) and `qa/scripts/personas.mjs` (peak cashier, 4,000-SKU hardware store, bar shift close, pharmacist) are part of `run-all.sh`.
 * `qa/scripts/run-all.sh` runs everything (unit, i18n, all flows on the mock, sync + onboarding on the real cloud when :8080 answers, perf, visual) and writes `qa/results.txt`.
 * Scripts: `smoke`, `flows-sell`, `flows-products`, `flows-shell`, `flows-sync`, `flows-onboarding`, `flows-types` (all 18 business types), `first-time-cashier` (`LANG_UI=sw` for Kiswahili), `empty-states`, `perf`, `visual` (`node qa/scripts/visual.mjs desk touch phone`, `LANG_UI=sw` for Kiswahili). Results and numbers: `QA-REPORT.md`.
 
@@ -188,3 +189,20 @@ Modules `modules/inventory` (nav **Stock**, order 25) and `modules/purchasing` (
 * **Permissions** — `inventory.view/adjust/approve/count/count_apply/transfer/repack`, `purchasing.view/receive/orders/pay/returns`, `suppliers.edit`; Stock clerk gets everything except approve and pay. Adjustments / count differences above the limit ask for a manager PIN (`requirePerm('inventory.approve')`); blind counts hide system quantities until a manager unlocks the differences. Licence `canPurchase` gates receiving, orders, payments and returns.
 * **Demo data** — `presets/seed-stock.js` (called once from `seedDemo`): 6 deliveries with payments, POs (received/sent/draft), adjustments, an applied count, a supplier return, and for multi-branch types one received transfer (with a shortage) and one in transit. Adds ~0.1–0.5 s.
 * **Shared files touched** — `modules/registry.js` (2 imports), `modules/index.js` (widgets: a later module wins on the same `id`; optional `when()`), `lib/scanner.js` (`data-scan="own"` no longer strips the field), `products/Labels.jsx` (`?qty=` and `?exp=` per id), `products/ProductForm.jsx` (“Full stock history” link), `presets/seed.js` (one call), `i18n/sw.js` (block at the end), `qa/scripts/run-all.sh`.
+
+## 13. KRA eTIMS and printer paths (1.3.0)
+
+* eTIMS (sandbox until KRA certification): `lib/etims.js` (pure payloads, unit-tested) and `core/etims.js` (initialise,
+  item registration, sales, credit notes, voids, stock, retry queue, `signNow` for strict printing). Settings panel
+  `modules/settings/panels/etims.jsx`. OSCU goes through the cloud (`Cloud.etims*` in `sync/api.js`; the cmcKey stays on
+  the server); VSCU through the Pentarch Local Bridge. Full design, rules and sources: `../docs/etims.md`.
+* Sales and returns get `etims: {status:'queued'}` only when eTIMS is active and the business is not the demo.
+* Receipts: `print/templates.js` (HTML) and `print/escpos.js` (bytes) print the SCU block; sandbox receipts are TRAINING
+  receipts (TS label, TRAINING above the items, the "not an official receipt" notice below the totals, 2× size).
+* ESC/POS transports: WebUSB, Web Serial and network (`sendNetwork` → Local Bridge `/print` → TCP 9100). Byte-level
+  golden files in `test/golden/` (`UPDATE_GOLDEN=1 node --test test/escpos-golden.test.mjs` after an intended change).
+* Scanning (`lib/scanner.js`, Sell): a burst split by a busy CPU is re-joined (`prefix`, and a short tail after a
+  digit fragment); scans are handled one at a time; a scan that arrives while a window is closing is held for 1.5 s
+  and added once it has closed, otherwise the cashier is told; the sale-complete screen forwards scans to the next sale.
+* QA hook `window.__runReport(id, ctx)` builds one report from cold (cache cleared) and returns the build time; the
+  report speed check uses the best of three cold builds.

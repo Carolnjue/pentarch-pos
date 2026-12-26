@@ -29,6 +29,9 @@ class PPC_REST {
 		self::route( '/mpesa/stk/(?P<id>[A-Za-z0-9_\-]{4,80})', 'GET', 'mpesa_stk_status', 'device' );
 		self::route( '/mpesa/callback/(?P<secret>[a-z0-9]{8,64})', 'POST', 'mpesa_callback', 'public' );
 		self::route( '/backup', 'POST', 'backup', 'device' );
+		self::route( '/etims/init', 'POST', 'etims_init', 'device' );
+		self::route( '/etims/send', 'POST', 'etims_send', 'device' );
+		self::route( '/etims/status', 'GET', 'etims_status', 'device' );
 
 		// --- Public ------------------------------------------------------
 		self::route( '/public/config', 'GET', 'public_config', 'public' );
@@ -289,6 +292,27 @@ class PPC_REST {
 			'ResultCode' => 0,
 			'ResultDesc' => 'Accepted',
 		);
+	}
+
+	/* ---------------- KRA eTIMS (OSCU proxy, sandbox) ---------------- */
+	public static function etims_init( WP_REST_Request $r ) {
+		list( $t ) = self::$device;
+		if ( $e = self::limited( 'etims_init', $t->id, 10, HOUR_IN_SECONDS ) ) { // phpcs:ignore
+			return $e;
+		}
+		return PPC_Etims::init( $t, self::json( $r ) );
+	}
+
+	public static function etims_send( WP_REST_Request $r ) {
+		list( $t ) = self::$device;
+		if ( $e = self::limited( 'etims_send', $t->id, 600, MINUTE_IN_SECONDS ) ) { // phpcs:ignore
+			return $e;
+		}
+		return PPC_Etims::send( $t, self::json( $r ) );
+	}
+
+	public static function etims_status( WP_REST_Request $r ) {
+		return PPC_Etims::status( self::$device[0] );
 	}
 
 	/** Optional snapshot backup (JSON, optionally gzip). Keeps the 5 newest per tenant. */

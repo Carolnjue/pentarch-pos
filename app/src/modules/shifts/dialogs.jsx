@@ -7,7 +7,10 @@ import { shiftReportHtml } from '../../print/templates.js';
 import { previewPrint } from '../../ui/printpreview.jsx';
 import { requirePerm } from '../../auth/override.jsx';
 import * as S from '../../state.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
+import { db } from '../../db/index.js';
+import { computeCart } from '../../core/pricing.js';
+import { navigate } from '../../router.js';
 
 export async function openShiftDialog() {
   if (S.shift.value) return S.shift.value;
@@ -81,10 +84,27 @@ function CloseShift({ shift, close }) {
   const [counts, setCounts] = useState({});
   const [notes, setNotes] = useState('');
   const [blind, setBlind] = useState(!(S.user.value?.role === 'owner' || S.user.value?.role === 'manager'));
-  useEffect(() => { shiftSummary(shift).then(setSum); }, []);
+  const [open, setOpen] = useState(null);
+  useEffect(() => {
+    shiftSummary(shift).then(setSum);
+    // bar / restaurant close: tabs still open, held sales and sales KRA has not signed yet
+    (async () => {
+      const os = await db().orders.where('status').equals('open').filter((o) => !o.deleted && (!o.branch_id || o.branch_id === shift.branch_id)).toArray();
+      const opts = { vatRegistered: !!S.business.value?.vat_registered, inclusive: S.settings.value.vat_inclusive !== false };
+      const unsigned = S.settings.value.etims?.initialised_at ? await db().sales.where('created_at').above(shift.opened_at).filter((x) => x.etims && x.etims.status !== 'signed' && x.status !== 'void').count() : 0;
+      setOpen({ tabs: os.filter((o) => o.kind !== 'held'), held: os.filter((o) => o.kind === 'held'), total: os.reduce((sum2, o) => sum2 + computeCart(o.lines || [], opts).total, 0), unsigned });
+    })();
+  }, []);
   const counted = DENOMS.reduce((s, d) => s + d * (parseInt(counts[d]) || 0), 0);
   const variance = sum ? counted - sum.expected : 0;
-  const go = async () => { const r = await closeShift(shift, counted, Object.fromEntries(DENOMS.map((d) => [d, parseInt(counts[d]) || 0])), notes); toast(t('Shift closed')); close(r); };
+  const go = async () => {
+    if (!blind && sum && variance !== 0 && !notes.trim()) return toast.error(t('Write a note explaining the {d} difference before closing.', { d: money(Math.abs(variance)) }));
+    if (open && (open.tabs.length || open.held.length)) {
+      const { confirm } = await import('../../ui/overlay.jsx');
+      if (!(await confirm({ title: t('Close with open orders?'), message: t('{n} orders worth {a} are still open. They stay open and move to the next shift.', { n: open.tabs.length + open.held.length, a: money(open.total) }), ok: t('Close shift anyway') }))) return;
+    }
+    const r = await closeShift(shift, counted, Object.fromEntries(DENOMS.map((d) => [d, parseInt(counts[d]) || 0])), notes); toast(t('Shift closed')); close(r);
+  };
   return (
     <Modal title={t('Close shift — count the cash')} icon="clock" size="lg" onClose={() => close(null)}
       footer={<><span class="grow">{t('Counted')}: <b class="mono" style={{ fontSize: '20px' }}>{money(counted)}</b></span><Btn onClick={() => close(null)}>{t('Cancel')}</Btn><Btn variant="primary" icon="check" onClick={go}>{t('Close shift & print Z')}</Btn></>}>
@@ -102,6 +122,13 @@ function CloseShift({ shift, close }) {
           </div>
         </div>
         <div class="col">
+          {open && (open.tabs.length > 0 || open.held.length > 0) && <div class="callout warn" data-testid="open-orders"><Icon name="alert" size={18} /><div class="grow small">
+            <b>{tn(open.tabs.length + open.held.length, '{n} order still open', '{n} orders still open')} · {money(open.total)}</b>
+            <div>{[open.tabs.length && tn(open.tabs.length, '{n} table or takeaway tab', '{n} table or takeaway tabs'), open.held.length && tn(open.held.length, '{n} held sale', '{n} held sales')].filter(Boolean).join(' · ')}</div>
+            {open.tabs.length > 0 && <button class="btn sm" style={{ marginTop: '6px' }} onClick={() => { close(null); navigate('/tables'); }}>{t('Go to tables')}</button>}
+          </div></div>}
+          {open?.unsigned > 0 && <div class="callout"><Icon name="clock" size={18} /><span class="small">{tn(open.unsigned, '{n} sale of this shift is still waiting for KRA eTIMS.', '{n} sales of this shift are still waiting for KRA eTIMS.')}</span></div>}
+          {sum && (sum.voids > 0 || sum.discount > 0 || sum.returns > 0) && <div class="row wrap gap-s small mute">{sum.voids > 0 && <span>{tn(sum.voids, '{n} void', '{n} voids')} · {kes(sum.voidTotal)}</span>}{sum.discount > 0 && <span>{t('Discounts')} {kes(sum.discount)}</span>}{sum.returns > 0 && <span>{tn(sum.returns, '{n} return', '{n} returns')}</span>}</div>}
           {sum && (blind ? (
             <div class="callout"><Icon name="eye-off" /><span>{t('Blind count: the expected amount is hidden until the shift is closed.')}</span></div>
           ) : (

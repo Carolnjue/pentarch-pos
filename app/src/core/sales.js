@@ -5,6 +5,7 @@ import { addMoves, batchBalances, fefo } from '../db/stock.js';
 import { catalog } from '../db/catalog.js';
 import { emit } from '../lib/bus.js';
 import { ulid } from '../lib/ulid.js';
+import { dayKey } from '../lib/util.js';
 import { pointsEarned } from './pricing.js';
 import * as S from '../state.js';
 
@@ -45,7 +46,8 @@ export async function completeSale(p) {
       } else if (prod?.track_stock) {
         const base = Math.round(l.qty * (l.factor || 1) * 1000) / 1000;
         if (prod.track_batches) {
-          const alloc = fefo(await batchBalances(prod.id, ctx.branch_id), base);
+          const today = dayKey(Date.now()); // expired batches are never sold (they are written off in Stock)
+          const alloc = fefo((await batchBalances(prod.id, ctx.branch_id)).filter((b) => !b.expiry || b.expiry >= today), base);
           line.batch_no = alloc.map((a) => a.batch_no).filter(Boolean).join(', ');
           line.expiry = alloc[0]?.expiry || '';
           for (const a of alloc) moves.push({ product_id: prod.id, qty: -a.qty, type: 'sale', ref_type: 'sale', ref_id: id, cost: prod.cost, batch_no: a.batch_no || undefined, expiry: a.expiry || undefined });
@@ -72,7 +74,7 @@ export async function completeSale(p) {
       table_id, order_type, lines, subtotal: calc.subtotal, discount: calc.discount, cart_discount: calc.cart_discount, tax_total: calc.tax_total,
       service_charge: calc.service_charge || 0, tip: calc.tip || 0, total: calc.total, rounding: calc.rounding,
       payments: payments.map((x) => ({ method: x.method, amount: x.amount, ref: x.ref || '', phone: x.phone || '', ...(x.tendered ? { tendered: x.tendered } : {}) })),
-      paid: calc.total - credit, change, balance: credit, status: 'completed', receipt_note: note, etims: null, void_reason: '', void_by: null,
+      paid: calc.total - credit, change, balance: credit, status: 'completed', receipt_note: note, etims: etimsOn() ? { status: 'queued' } : null, void_reason: '', void_by: null,
       points_earned: earned, points_redeemed: redeemed, customer_name: customer?.name || '', ...(extra || {})
     }, { silent: true });
     if (moves.length) await addMoves(moves);
@@ -133,7 +135,7 @@ export async function processReturn(sale, items, refund, reason, approver) {
       return { line_index: i.line_index, product_id: l.product_id, name: l.name, qty: i.qty, amount: Math.round((l.total / l.qty) * i.qty), restock: !!i.restock };
     });
     const total = lines.reduce((s, l) => s + l.amount, 0);
-    ret = await save('returns', { sale_id: sale.id, sale_no: sale.no, lines, refund, reason, user_id: repoContext().user_id, approved_by: approver?.id || null, shift_id: S.shift.value?.id || null, total, customer_id: sale.customer_id || null }, { silent: true });
+    ret = await save('returns', { sale_id: sale.id, sale_no: sale.no, ...(etimsOn() ? { etims: { status: 'queued' } } : {}), lines, refund, reason, user_id: repoContext().user_id, approved_by: approver?.id || null, shift_id: S.shift.value?.id || null, total, customer_id: sale.customer_id || null }, { silent: true });
     const moves = [];
     for (const l of lines) {
       const sl = sale.lines[l.line_index];
@@ -163,10 +165,13 @@ export async function holdCart({ name, lines, customer, cartDiscount, note, whol
 }
 export const heldOrders = async () => (await db().orders.where('status').equals('open').toArray()).filter((o) => o.kind === 'held' && !o.deleted && (!o.branch_id || o.branch_id === S.branch.value?.id)).sort((a, b) => b.updated_at - a.updated_at);
 
+/** eTIMS queueing is on for this business (core/etims.js sends; kept inline to avoid a circular import). */
+const etimsOn = () => !S.isDemo?.value && ['oscu', 'vscu'].includes(S.settings.value.etims?.mode) && !!S.settings.value.etims?.initialised_at;
+
 export async function openDrawer(reason) {
   await audit('drawer.open', 'shifts', S.shift.value?.id || null, { reason: reason || 'No sale' });
   const mode = S.settings.value.printer_mode;
-  if (mode === 'usb' || mode === 'serial') {
+  if (mode === 'usb' || mode === 'serial' || mode === 'network') {
     try { const { kickDrawer } = await import('../print/escpos.js'); await kickDrawer(); return true; } catch (e) { console.warn('drawer kick', e); return false; }
   }
   return null;

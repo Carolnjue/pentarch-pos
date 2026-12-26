@@ -3,7 +3,7 @@
  * Plugin Name:       Pentarch POS Cloud
  * Plugin URI:        https://pentarchsystemssolutions.co.ke/pos/
  * Description:       Cloud sync, licences, superadmin, sales-agent portal and demo bookings for Pentarch POS. Serves the POS app at /pos/ and the agent portal at /pos/agents/.
- * Version:           1.2.1
+ * Version:           1.3.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Pentarch Systems Solutions
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PPC_VERSION', '1.2.1' );
+define( 'PPC_VERSION', '1.3.0' );
 define( 'PPC_DB_VERSION', 3 );
 define( 'PPC_FILE', __FILE__ );
 define( 'PPC_DIR', plugin_dir_path( __FILE__ ) );
@@ -33,6 +33,7 @@ require_once PPC_DIR . 'includes/class-ppc-agents.php';
 require_once PPC_DIR . 'includes/class-ppc-payments.php';
 require_once PPC_DIR . 'includes/class-ppc-sync.php';
 require_once PPC_DIR . 'includes/class-ppc-mpesa.php';
+require_once PPC_DIR . 'includes/class-ppc-etims.php';
 require_once PPC_DIR . 'includes/class-ppc-notify.php';
 require_once PPC_DIR . 'includes/class-ppc-rest.php';
 require_once PPC_DIR . 'includes/class-ppc-static.php';

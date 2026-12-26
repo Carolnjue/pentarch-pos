@@ -5,6 +5,8 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { createFakeKra } from './fake-kra.mjs';
+const KRA = createFakeKra(); // in-process fake KRA sandbox (dev/fake-kra.mjs) behind the same /etims/* contract as the plugin
 
 const args = process.argv.slice(2);
 const PORT = +(args[args.indexOf('--port') + 1] || process.env.PORT || 8787) || 8787;
@@ -145,6 +147,25 @@ const routes = {
     if (now() - s.at < 6000) return send(res, 200, { status: 'pending' });
     send(res, 200, s.fail ? { status: 'failed' } : { status: 'paid', mpesa_receipt: 'TK' + crypto.randomBytes(4).toString('hex').toUpperCase() });
   },
+  // ---- KRA eTIMS (OSCU) proxy — same contract as cloud/pentarch-pos-cloud/includes/class-ppc-etims.php ----
+  'POST /etims/init': async (req, res, dev) => {
+    const b = await body(req);
+    let r;
+    try { r = KRA.call('selectInitOsdcInfo', { tin: String(b.tin || '').toUpperCase(), bhfId: b.bhf_id, dvcSrlNo: b.dvc_srl_no }); } catch (e) { return err(res, 502, 'KRA eTIMS sandbox did not answer: ' + e.message); }
+    const t = S.tenants[dev.tenant_id];
+    if (r.resultCd === '000') { const i = r.data.info; t.etims = { tin: i.tin, bhf_id: i.bhfId, cmc_key: i.cmcKey, sdc_id: i.sdcId, mrc_no: i.mrcNo, env: 'sandbox', at: now() }; persist(); delete i.cmcKey; }
+    send(res, 200, { ...r, env: 'sandbox' });
+  },
+  'POST /etims/send': async (req, res, dev) => {
+    const b = await body(req);
+    const t = S.tenants[dev.tenant_id];
+    if (!t.etims?.cmc_key) return err(res, 409, 'eTIMS device is not initialised for this business');
+    const OPS = ['selectCodeList', 'selectItemClsList', 'saveItem', 'insertStockIO', 'saveStockMaster', 'saveTrnsSalesOsdc'];
+    if (!OPS.includes(b.op)) return err(res, 400, 'operation not allowed');
+    try { send(res, 200, KRA.call(b.op, { ...(b.body || {}), tin: t.etims.tin, bhfId: t.etims.bhf_id, cmcKey: t.etims.cmc_key })); } catch (e) { err(res, 502, 'KRA eTIMS sandbox did not answer: ' + e.message); }
+  },
+  'GET /etims/status': async (req, res, dev) => { const e = S.tenants[dev.tenant_id].etims; send(res, 200, e ? { configured: true, env: e.env, tin: e.tin, bhf_id: e.bhf_id, sdc_id: e.sdc_id, mrc_no: e.mrc_no } : { configured: false, env: 'sandbox' }); },
+  'POST /__dev/etims': async (req, res) => { const b = await body(req); if ('down' in b) KRA.state.down = !!b.down; send(res, 200, { down: KRA.state.down, calls: KRA.state.calls.length, sales: Object.keys(KRA.state.sales).length, items: Object.keys(KRA.state.items).length, last: KRA.state.calls.slice(-1)[0] || null }); },
   'POST /public/demo-booking': async (req, res) => {
     const b = await body(req);
     if (b.website) return send(res, 200, { ok: true, ref: 'IGNORED' });
@@ -159,7 +180,7 @@ const routes = {
     trial_days: TRIAL_DAYS, grace_days: 7,
     prices: { software_monthly: 1200, software_yearly: 12000, extra_branch_monthly: 1000, extra_branch_yearly: 10000, package_software_setup: 15000, setup_only_fee: 3500, package_complete_till: 69900, counter_kit: 21900, extra_till: 44900, currency: 'KES' },
     whatsapp: '254729455912', phone: '+254 729 455 912', email: 'info@pentarchcommunications.com', paybill: '247247', mpesa_stk: !!process.env.MOCK_STK,
-    business_types: { duka: 'General shop / duka', minimart: 'Minimart & supermarket', hardware: 'Hardware & building materials', agrovet: 'Agrovet', pharmacy: 'Pharmacy / chemist', boutique: 'Boutique, fashion & shoes', electronics: 'Electronics & phone shop', cosmetics: 'Cosmetics & beauty shop', butchery: 'Butchery', bakery: 'Bakery & cake shop', restaurant: 'Restaurant, café & hotel', bar: 'Bar & liquor store', salon: 'Salon, barber & spa', stationery: 'Stationery, bookshop & cyber', wholesale: 'Wholesale & distribution', autospares: 'Auto spares', gas_water: 'LPG gas & water refill', other: 'Other / services' },
+    business_types: { duka: 'General shop / duka', minimart: 'Minimart & supermarket', hardware: 'Hardware & building materials', agrovet: 'Agrovet', pharmacy: 'Pharmacy / chemist', boutique: 'Boutique, fashion & shoes', electronics: 'Electronics, phones & solar', cosmetics: 'Cosmetics & beauty shop', butchery: 'Butchery', bakery: 'Bakery & cake shop', restaurant: 'Restaurant, café & hotel', bar: 'Bar & liquor store', salon: 'Salon, barber & spa', car_wash: 'Car wash & detailing', stationery: 'Stationery, bookshop & cyber', wholesale: 'Wholesale & distribution', autospares: 'Auto spares', gas_water: 'LPG gas & water refill', other: 'Other / services' },
     agent_terms_url: '', agent_commission: { software_rate: 20, commission_months: 12, bonus_complete_till: 3000, bonus_software_setup: 1500, bonus_counter_kit: 1000 }
   }),
   // ---- dev-only helpers (not part of the contract) ----
@@ -173,7 +194,7 @@ const routes = {
   },
   'GET /__dev/state': async (req, res) => send(res, 200, { tenants: Object.values(S.tenants).map((t) => ({ ...t, pw: undefined, licence: licence(t) })), devices: Object.keys(S.devices).length, records: Object.fromEntries(Object.entries(S.records).map(([k, v]) => [k, Object.keys(v).length])), seq: S.seq })
 };
-const PUBLIC = new Set(['POST /auth/register', 'POST /auth/login', 'POST /public/demo-booking', 'GET /public/config', 'POST /__dev/tenant', 'GET /__dev/state']);
+const PUBLIC = new Set(['POST /auth/register', 'POST /auth/login', 'POST /public/demo-booking', 'GET /public/config', 'POST /__dev/tenant', 'GET /__dev/state', 'POST /__dev/etims']);
 
 http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, {});

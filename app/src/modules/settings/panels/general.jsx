@@ -92,7 +92,7 @@ export function TaxPanel() {
 }
 
 export function PrintingPanel() {
-  const [f, set, save] = useSettings(['receipt_width', 'auto_print', 'print_copies', 'label_preset', 'kitchen_stations', 'printer_mode', 'printer_baud', 'drawer_on_cash']);
+  const [f, set, save] = useSettings(['receipt_width', 'auto_print', 'print_copies', 'label_preset', 'kitchen_stations', 'printer_mode', 'printer_baud', 'drawer_on_cash', 'printer_host', 'printer_port', 'bridge_url']);
   const [pname, setPname] = useState('');
   const sup = { usb: !!navigator.usb, serial: !!navigator.serial };
   const mode = f.printer_mode || 'browser';
@@ -116,9 +116,18 @@ export function PrintingPanel() {
   return (
     <Panel title={t('Printing')} sub={t('Works with any receipt printer installed on this computer or phone (USB, Bluetooth or network).')} onSave={() => save({ print_copies: +f.print_copies || 1 })}>
       <Row title={t('Printer connection')} sub={mode === 'browser' ? t('Uses the print dialog: works with any installed printer') : t('Direct ESC/POS: no dialog, opens the cash drawer. Chrome or Edge.')}>
-        <Seg value={mode} onValue={(v) => set({ printer_mode: v })} options={[{ value: 'browser', label: t('Print dialog') }, ...(sup.usb ? [{ value: 'usb', label: 'USB' }] : []), ...(sup.serial ? [{ value: 'serial', label: t('Serial / Bluetooth') }] : [])]} />
+        <Seg value={mode} onValue={(v) => set({ printer_mode: v })} options={[{ value: 'browser', label: t('Print dialog') }, ...(sup.usb ? [{ value: 'usb', label: 'USB' }] : []), ...(sup.serial ? [{ value: 'serial', label: t('Serial / Bluetooth') }] : []), { value: 'network', label: t('Network') }]} />
       </Row>
-      {mode !== 'browser' && <>
+      {mode === 'network' && <>
+        <div class="form-grid mt">
+          <Input label={t('Printer IP address')} value={f.printer_host || ''} onValue={(v) => set({ printer_host: v.trim() })} inputClass="mono" placeholder="192.168.1.50" />
+          <Input label={t('Port')} value={f.printer_port || 9100} onValue={(v) => set({ printer_port: v.replace(/\D/g, '') })} inputClass="mono" />
+          <Input label={t('Pentarch Local Bridge')} value={f.bridge_url || 'http://127.0.0.1:9101'} onValue={(v) => set({ bridge_url: v.trim() })} inputClass="mono" hint={t('Runs on this computer and passes the print job to the printer (tools/local-bridge).')} />
+        </div>
+        <div class="row gap-s mt"><Btn size="sm" icon="print" onClick={async () => { await save({ printer_port: +f.printer_port || 9100 }); testDirect(); }}>{t('Save and print test')}</Btn></div>
+        <Row title={t('Open cash drawer after cash sales')} sub={t('Drawer plugged into the printer (RJ11)')}><Switch checked={!!f.drawer_on_cash} onChange={(v) => set({ drawer_on_cash: v })} /></Row>
+      </>}
+      {mode !== 'browser' && mode !== 'network' && <>
         <Row title={t('Receipt printer')} sub={pname || t('Pair once; the till reconnects by itself after that')}><div class="row gap-s"><Btn size="sm" icon="link" onClick={connect}>{t('Connect printer')}</Btn><Btn size="sm" icon="print" onClick={testDirect}>{t('Test')}</Btn></div></Row>
         {mode === 'serial' && <Row title={t('Speed (baud)')}><select class="input" style={{ width: 'auto' }} value={f.printer_baud || 9600} aria-label={t('Speed (baud)')} onChange={(e) => set({ printer_baud: +e.target.value })}>{[9600, 19200, 38400, 115200].map((b) => <option value={b}>{b}</option>)}</select></Row>}
         <Row title={t('Open cash drawer after cash sales')} sub={t('Drawer plugged into the printer (RJ11)')}><Switch checked={!!f.drawer_on_cash} onChange={(v) => set({ drawer_on_cash: v })} /></Row>

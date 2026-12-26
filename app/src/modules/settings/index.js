@@ -8,6 +8,7 @@ export default {
   settings: [
     { id: 'business', label: 'Business profile', icon: 'store', order: 1, component: P(() => import('./panels/general.jsx').then((m) => ({ default: m.BusinessPanel }))), perm: 'settings.view' },
     { id: 'tax', label: 'Tax & KRA', icon: 'percent', order: 2, component: P(() => import('./panels/general.jsx').then((m) => ({ default: m.TaxPanel }))), perm: 'settings.view' },
+    { id: 'etims', label: 'KRA eTIMS', icon: 'shield', order: 2.5, component: P(() => import('./panels/etims.jsx')), perm: 'settings.view' },
     { id: 'receipt', label: 'Receipt designer', icon: 'receipt', order: 3, component: P(() => import('./panels/receipt.jsx')), perm: 'settings.view' },
     { id: 'printing', label: 'Printing', icon: 'print', order: 4, component: P(() => import('./panels/general.jsx').then((m) => ({ default: m.PrintingPanel }))), perm: 'settings.view' },
     { id: 'payments', label: 'Payments & M-Pesa', icon: 'wallet', order: 5, component: P(() => import('./panels/general.jsx').then((m) => ({ default: m.PaymentsPanel }))), perm: 'settings.view' },

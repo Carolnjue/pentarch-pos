@@ -42,7 +42,7 @@ export default {
     { keys: 'F8', label: 'Hold sale', scope: 'Sell' }, { keys: 'F9', label: 'Customer', scope: 'Sell' }, { keys: 'F10', label: 'Open cash drawer', scope: 'Sell' },
     { keys: '↑ / ↓', label: 'Select cart line', scope: 'Sell' }, { keys: '+ / -', label: 'Change quantity of selected line', scope: 'Sell' },
     { keys: '*', label: 'Edit selected line (price, discount, note)', scope: 'Sell' }, { keys: 'Del', label: 'Remove selected line', scope: 'Sell' },
-    { keys: 'Ctrl Del', label: 'Clear cart', scope: 'Sell' }, { keys: '3*', label: 'Type 3* before a search to add 3', scope: 'Sell' },
+    { keys: 'Ctrl Del', label: 'Clear cart', scope: 'Sell' }, { keys: 'F3', label: 'Scan with camera', scope: 'Sell' }, { keys: 'F5', label: 'Quantity for the next item', scope: 'Sell' }, { keys: 'F12', label: 'Returns / find a receipt', scope: 'Sell' }, { keys: 'Ctrl I', label: 'Price check', scope: 'Sell' }, { keys: 'Alt 1–9', label: 'Quick-key page', scope: 'Sell' }, { keys: 'Scan', label: 'Scan on the sale-complete screen starts the next sale', scope: 'Sell' }, { keys: '3*', label: 'Type 3* before a search to add 3', scope: 'Sell' },
     { keys: 'Alt 1–6', label: 'Choose payment method', scope: 'Payment' }, { keys: 'Enter', label: 'Complete payment / new sale', scope: 'Payment' }, { keys: 'P', label: 'Print receipt after sale', scope: 'Payment' }
   ]
 };

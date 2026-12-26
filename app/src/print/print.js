@@ -18,6 +18,8 @@ export function doc(body, { paper = 80, title = 'Print', css = '', fontSize } = 
 html, body { margin: 0; padding: 0; background: #fff; color: #000; }
 body { width: ${p.width}; font: ${fs}px/1.35 ${paper === 'a4' ? "'Instrument Sans', Arial, sans-serif" : "'JetBrains Mono', 'Courier New', monospace"}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .c { text-align: center; } .r { text-align: right; } .b { font-weight: 700; } .s { font-size: .86em; } .xl { font-size: 1.5em; font-weight: 800; } .l { font-size: 1.15em; }
+.trn { font-size: 3em; font-weight: 800; line-height: 1.05; text-align: center; margin: 4px 0; }
+.wm { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: 4em; font-weight: 800; color: rgba(0,0,0,.08); transform: rotate(-30deg); z-index: 0; }
 .hr { border-top: 1px dashed #000; margin: 6px 0; } .hr2 { border-top: 2px solid #000; margin: 6px 0; }
 table { width: 100%; border-collapse: collapse; } td, th { padding: 1px 0; vertical-align: top; } th { text-align: left; }
 .row { display: flex; justify-content: space-between; gap: 8px; } .row > :last-child { text-align: right; white-space: nowrap; }

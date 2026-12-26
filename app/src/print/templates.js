@@ -1,5 +1,6 @@
 // Print templates: thermal receipt (58/80), A4 invoice, return slip, shift X/Z report, customer statement, test page.
 import { doc, qrSvg, barcodeSvg } from './print.js';
+import { dash4, scuDateTime, receiptQrData, cuInvoiceNo } from '../lib/etims.js';
 import { esc, prettyPhone } from '../lib/util.js';
 import { money, kes } from '../lib/money.js';
 import { breakdownByCode } from '../core/pricing.js';
@@ -13,16 +14,30 @@ const qtyS = (q) => (Number.isInteger(q) ? String(q) : q.toFixed(3).replace(/0+$
 const METHOD = { cash: 'Cash', mpesa: 'M-Pesa', card: 'Card', bank: 'Bank transfer', credit: 'Credit (on account)', voucher: 'Voucher', points: 'Loyalty points' };
 export const methodLabel = (m) => t(METHOD[m] || m);
 
-/** KRA eTIMS block. Until a real eTIMS integration signs the sale (sale.etims.signed_at) every field is marked DEMO. */
-function etimsBlock(sale, ctx) {
+/** Sandbox (KRA test server) receipts are TRAINING receipts (TIS spec §4, §11). */
+const isTraining = (st) => ['oscu', 'vscu'].includes(st.etims?.mode) && !!st.etims?.initialised_at && st.etims?.env !== 'production';
+
+/** KRA eTIMS "SCU Information" block (TIS spec 6.23). Sandbox signatures print as TRAINING (spec 11); unsigned sales say so. */
+async function etimsBlock(sale, ctx, w) {
   const e = sale.etims || {};
-  const signed = !!(e.signed_at && e.cu_invoice_no);
-  return `<div class="hr"></div><div class="s">
-  <div class="c b">KRA eTIMS${signed ? '' : ' — ' + t('DEMO, not submitted to KRA')}</div>
-  <div class="row"><span>${t('Seller PIN')}</span><span>${esc(ctx.business.kra_pin || '—')}</span></div>
-  <div class="row"><span>${t('CU serial no.')}</span><span>${esc(e.cu_serial || (signed ? '' : 'DEMO'))}</span></div>
-  <div class="row"><span>${t('CU invoice no.')}</span><span>${esc(e.cu_invoice_no || 'DEMO')}</span></div>
-  <div class="row"><span>${t('Signed')}</span><span>${signed ? dt(e.signed_at) : t('not signed')}</span></div></div>`;
+  const st = ctx.settings;
+  const active = ['oscu', 'vscu'].includes(st.etims?.mode) && st.etims?.initialised_at;
+  if (e.status === 'signed') {
+    const { date, time } = scuDateTime(e.sdc_date_time);
+    const qr = await qrSvg(e.qr || receiptQrData(e), w === 58 ? 2 : 3);
+    return `<div class="hr"></div><div class="s">
+    <div class="c b">SCU INFORMATION</div>
+    <div class="row"><span>Date: ${esc(date)}</span><span>Time: ${esc(time)}</span></div>
+    <div class="row"><span>CU ID</span><span>${esc(e.sdc_id || '')}</span></div>
+    <div class="row"><span>CU Invoice No.</span><span>${esc(e.cu_invoice_no || cuInvoiceNo(e))}</span></div>
+    <div class="row"><span>${t('Receipt counter')}</span><span>${esc(e.rcpt_no)}/${esc(e.tot_rcpt_no)} ${e.env !== 'production' ? 'TS' : 'NS'}</span></div>
+    <div>Internal Data:</div><div class="b">${esc(dash4(e.intrl_data))}</div>
+    <div>Receipt Signature:</div><div class="b">${esc(dash4(e.rcpt_sign))}</div>
+    <div style="margin:6px 0">${qr}</div>
+    ${e.env !== 'production' ? `<div class="c s">${t('KRA eTIMS sandbox')}</div>` : ''}</div>`;
+  }
+  if (active) return `<div class="hr"></div><div class="s c"><b>SCU INFORMATION</b><br>${t('Waiting for KRA eTIMS. The signed receipt can be reprinted from Sales & receipts.')}</div>`;
+  return `<div class="hr"></div><div class="s c"><b>KRA eTIMS — ${t('DEMO, not submitted to KRA')}</b></div>`;
 }
 
 function header(ctx, st) {
@@ -59,9 +74,13 @@ export async function receiptHtml(sale, ctx, { paper } = {}) {
   const showTax = ctx.business.vat_registered && st.receipt_show_tax;
   const qr = st.receipt_show_qr ? await qrSvg(receiptQr(sale.no), w === 58 ? 2 : 3) : '';
   const bc = st.receipt_show_barcode ? await barcodeSvg(sale.no, { format: 'CODE128', height: 32, width: 1.2, fontSize: 10 }) : '';
-  const body = `${header(ctx, st)}
+  // spec §11: TRAINING below the header and above the items, as a watermark, and "THIS IS NOT AN OFFICIAL RECEIPT"
+  // below the totals, both at least twice the size of the amount text
+  const training = isTraining(st);
+  const body = `${training ? '<div class="wm">TRAINING</div>' : ''}${header(ctx, st)}
   <div class="hr"></div>
   <div class="c b">${title}${ctx.copy ? ' — ' + t('COPY') : ''}</div>
+  ${training ? '<div class="trn">TRAINING</div>' : ''}
   <div class="row s"><span>${t('Receipt')}: <b>${esc(sale.no)}</b></span><span>${dt(sale.created_at)}</span></div>
   ${st.receipt_show_cashier && ctx.cashier ? `<div class="s">${t('Served by')}: ${esc(ctx.cashier)}</div>` : ''}
   ${ctx.customer ? `<div class="s">${t('Customer')}: ${esc(ctx.customer.name)}${ctx.customer.phone ? ' · ' + esc(prettyPhone(ctx.customer.phone)) : ''}${ctx.customer.kra_pin ? ' · PIN ' + esc(ctx.customer.kra_pin) : ''}</div>` : ''}
@@ -74,6 +93,7 @@ export async function receiptHtml(sale, ctx, { paper } = {}) {
   ${sale.tip ? `<div class="row"><span>${t('Tip')}</span><span>${kes(sale.tip)}</span></div>` : ''}
   ${sale.rounding ? `<div class="row s"><span>${t('Rounding')}</span><span>${kes(sale.rounding)}</span></div>` : ''}
   <div class="row xl" style="margin:3px 0"><span>${t('TOTAL')}</span><span>${money(sale.total)}</span></div>
+  ${training ? '<div class="trn">THIS IS NOT AN OFFICIAL RECEIPT</div>' : ''}
   ${showTax ? `<div class="hr"></div><table class="s"><tr><th>${t('Code')}</th><th class="r">${t('Net')}</th><th class="r">VAT</th><th class="r">${t('Total')}</th></tr>
     ${tax.map((x) => `<tr><td>${x.code} ${esc(TAX_CODES[x.code]?.label || '')}</td><td class="r">${kes(x.net)}</td><td class="r">${kes(x.tax)}</td><td class="r">${kes(x.gross)}</td></tr>`).join('')}</table>` : ''}
   <div class="hr"></div>
@@ -83,7 +103,7 @@ export async function receiptHtml(sale, ctx, { paper } = {}) {
   ${sale.points_earned ? `<div class="s">${t('Points earned')}: ${sale.points_earned}${ctx.customer ? ' · ' + t('Total points') + ': ' + (ctx.customer.loyalty_points || 0) : ''}</div>` : ''}
   ${sale.status === 'void' ? `<div class="c b xl" style="margin:6px 0">*** VOID ***</div><div class="c s">${esc(sale.void_reason || '')}</div>` : ''}
   ${mpesaLine(st) ? `<div class="hr"></div><div class="c b">${mpesaLine(st)}</div>` : ''}
-  ${st.etims_enabled ? etimsBlock(sale, ctx) : ''}
+  ${st.etims_enabled || st.etims?.initialised_at ? await etimsBlock(sale, ctx, w) : ''}
   ${sale.receipt_note ? `<div class="hr"></div><div class="s">${esc(sale.receipt_note)}</div>` : ''}
   <div class="hr"></div>
   <div class="c s">${esc(ctx.branch?.receipt_footer || st.receipt_footer || '')}</div>

@@ -14,7 +14,8 @@ import { parseScaleBarcode, parseReceiptQr } from '../../lib/barcode.js';
 import { money, kes } from '../../lib/money.js';
 import { on } from '../../lib/bus.js';
 import { beep } from '../../lib/sound.js';
-import { cls, prettyPhone } from '../../lib/util.js';
+import { cls, prettyPhone, dayKey } from '../../lib/util.js';
+import { batchBalances } from '../../db/stock.js';
 import { Icon, Btn, Kbd, Badge, Avatar } from '../../ui/kit.jsx';
 import { toast, confirm, hasModal, modals, Dropdown, promptText } from '../../ui/overlay.jsx';
 import { openCameraScanner } from '../../ui/camera.jsx';
@@ -29,7 +30,7 @@ import { db } from '../../db/index.js';
 import { audit, saveMany } from '../../db/repo.js';
 import * as S from '../../state.js';
 import { t, tn } from '../../i18n/index.js';
-import { pickCustomer, editLine, editCartDiscount, recallHeld, pickVariant, askQty, pickModifiers, pickSerial, askHoldName } from './dialogs.jsx';
+import { pickCustomer, editLine, editCartDiscount, recallHeld, pickVariant, askQty, pickModifiers, pickSerial, askHoldName, priceCheck } from './dialogs.jsx';
 import { openTender } from './Tender.jsx';
 import { StartCatalog } from '../products/StartCatalog.jsx';
 import { openShiftDialog } from '../shifts/dialogs.jsx';
@@ -120,6 +121,23 @@ export default function SellPage() {
     }
     let serial = opts.serial || '';
     if (p.track_serials && !serial && S.modulesOn.value.serials !== false) { serial = await pickSerial(p); if (!serial) return; qty = 1; }
+    // pharmacies, agrovets: never sell an expired batch; show the batch the sale will take (first expiry first out)
+    let batchHint = null;
+    if (p.track_batches && S.modulesOn.value.batches !== false) {
+      const today = dayKey(Date.now());
+      const bal = await batchBalances(p.id, S.branch.value?.id);
+      const good = bal.filter((b) => !b.expiry || b.expiry >= today);
+      const expired = bal.filter((b) => b.expiry && b.expiry < today);
+      const goodQty = good.reduce((s, b) => s + b.qty, 0);
+      const inCartB = cart.value.lines.filter((l) => l.product_id === p.id).reduce((s, l) => s + l.qty * (l.factor || 1), 0);
+      if (expired.length && goodQty < inCartB + qty * (opts.uom?.factor || 1) - 1e-9) {
+        if (st.sound_on_scan) beep('error');
+        return toast.error(goodQty > 0
+          ? t('Only {n} of {name} is within its expiry date. Expired batch {b} ({d}) cannot be sold.', { n: goodQty, name: p.name, b: expired[0].batch_no, d: expired[0].expiry })
+          : t('All {name} in stock has expired (batch {b}, {d}). It cannot be sold — write it off in Stock → Adjustments → Expired.', { name: p.name, b: expired[0].batch_no, d: expired[0].expiry }));
+      }
+      if (good[0]) batchHint = { batch_no: good[0].batch_no, expiry: good[0].expiry };
+    }
     if (p.track_stock && !st.allow_negative_stock) {
       const inCart = cart.value.lines.filter((l) => l.product_id === p.id).reduce((s, l) => s + l.qty * (l.factor || 1), 0);
       const need = inCart + qty * (opts.uom?.factor || 1);
@@ -129,6 +147,7 @@ export default function SellPage() {
       }
     }
     const key = addProduct(p, { qty, uom: opts.uom, price, modifiers, note, serial, priceOverride: false });
+    if (batchHint) updateLine(key, { batch_hint: batchHint });
     for (const x of sellExtensions()) x.afterAdd?.(key, p);
     if (st.sound_on_scan) beep('scan');
     setFlash(p.id + ':' + Date.now());
@@ -177,9 +196,11 @@ export default function SellPage() {
   }
   const moveQuickKey = (id, d) => { const ids = qkIds.slice(); const i = ids.indexOf(id); const j = i + d; if (i < 0 || j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; saveQuickKeys(ids); };
   const removeQuickKey = (id) => saveQuickKeys(qkIds.filter((x) => x !== id));
-  async function handleCode(raw) {
-    const code = String(raw).trim();
+  async function handleCode(raw, { prefix } = {}) {
+    let code = String(raw).trim();
     if (!code) return;
+    // a burst split by a busy device: the digits typed just before the gap, put back when that makes a known code
+    if (prefix && !catalog.value.byCode.has(code) && catalog.value.byCode.has(prefix + code)) code = prefix + code;
     const rq = parseReceiptQr(code);
     if (rq) { const s = await db().sales.where('no').equals(rq).first(); if (s) return navigate('/sales/' + s.id); }
     const hit = catalog.value.byCode.get(code) || catalog.value.byCode.get(code.toUpperCase());
@@ -241,8 +262,28 @@ export default function SellPage() {
 
   /* ---------- keyboard & scanner ---------- */
   useEffect(() => {
+    // Scans are handled one at a time, in the order they arrive (a fast cashier can scan while the previous item is
+    // still being added). A scan that arrives while a window is closing is kept for 1.5 s and added when it has closed.
+    let chain = Promise.resolve();
+    const run = (code, prefix) => { chain = chain.then(() => addRef.current.handleCode(code, { prefix })).catch((e) => console.error(e)); };
+    const held = [];
+    const offModalsQ = modals.subscribe((m) => {
+      if (m.length || !held.length) return;
+      const now = Date.now();
+      for (const x of held.splice(0)) if (now - x.at < 1500) run(x.code, x.prefix); else x.warn();
+    });
     const offScan = on('scan', (code, meta) => {
-      if (hasModal()) return;
+      if (hasModal()) {
+        setTimeout(() => {
+          if (meta?.handled || meta?.target?.closest?.('.modal, .overlay')) return;
+          if (!hasModal()) { run(code, meta?.prefix); return; } // the window closed in the meantime
+          // a window is open (e.g. a manager PIN): keep the scan briefly; if the window stays open, say so instead of dropping it silently
+          const item = { code, prefix: meta?.prefix, at: Date.now(), warn: () => { if (S.settings.value.sound_on_scan) beep('error'); toast.warn(t('Scan not added: finish the open window first.')); } };
+          held.push(item);
+          setTimeout(() => { const i = held.indexOf(item); if (i >= 0) { held.splice(i, 1); item.warn(); } }, 1500);
+        }, 0);
+        return;
+      }
       const box = searchRef.current;
       if (box && meta?.target === box) {
         // the scan landed in the search box: use the whole field (robust if the device was busy and the burst got split)
@@ -255,7 +296,7 @@ export default function SellPage() {
         if (pre && !multRef.current) { multRef.current = parseFloat(pre[1]); }
         box.value = ''; setQ('');
       }
-      addRef.current.handleCode(code);
+      run(code, meta?.prefix);
     });
     const offAdd = on('sell:add', (id) => addRef.current.addFlow(catalog.value.byId.get(id)));
     const h = (e) => {
@@ -264,6 +305,7 @@ export default function SellPage() {
       const k = e.key;
       const sel = selKey.value;
       if (k === 'F2') { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); }
+      else if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'i') { e.preventDefault(); priceCheck(); }
       else if (e.altKey && /^[1-9]$/.test(k)) { e.preventDefault(); const n = +k - 1; pageRef.current.go(n); }
       else if (k === 'F3') { e.preventDefault(); camera(); }
       else if (k === 'F4') { e.preventDefault(); pay(); }
@@ -303,7 +345,7 @@ export default function SellPage() {
     document.addEventListener('focusout', onFocusOut);
     const offModals = modals.subscribe((m) => { if (!m.length) setTimeout(refocus, 30); });
     const tourT = setTimeout(() => startTour('sell', SELL_TOUR), 700);
-    return () => { clearTimeout(tourT); offScan(); offAdd(); window.removeEventListener('keydown', h); document.removeEventListener('focusout', onFocusOut); offModals(); };
+    return () => { clearTimeout(tourT); offScan(); offAdd(); offModalsQ(); window.removeEventListener('keydown', h); document.removeEventListener('focusout', onFocusOut); offModals(); };
   }, []);
 
   const onSearchKey = (e) => {
@@ -347,7 +389,7 @@ export default function SellPage() {
   const FKEYS = [
     ['F2', t('Search'), () => searchRef.current?.focus()], ['F3', t('Camera'), camera], ['F5', t('Quantity'), askMult],
     ['F4', t('Pay'), () => pay()], ['F6', t('Discount'), () => c.lines.length && editCartDiscount()], ['F7', t('Recall'), recallHeld],
-    ['F8', t('Hold'), hold], ['F9', t('Customer'), chooseCustomer], ...(can('sell.drawer') ? [['F10', t('Drawer'), drawer]] : []), ['F12', t('Returns'), () => navigate('/sales')], ['F1', t('Help'), () => import('../../shell/Shortcuts.jsx').then((m) => m.openShortcuts())]
+    ['F8', t('Hold'), hold], ['F9', t('Customer'), chooseCustomer], ...(can('sell.drawer') ? [['F10', t('Drawer'), drawer]] : []), ['F12', t('Returns'), () => navigate('/sales')], ['Ctrl I', t('Price check'), priceCheck], ['F1', t('Help'), () => import('../../shell/Shortcuts.jsx').then((m) => m.openShortcuts())]
   ];
   return (
     <div class={cls('sell', cartOpen && 'cart-open', 'view-' + view)}>
@@ -384,6 +426,7 @@ export default function SellPage() {
                     </div>
                   );
                 })}
+                {results.length >= 40 && <div class="small mute" style={{ padding: '8px 12px' }}>{t('Showing the 40 best matches — type more (size, brand, SKU) to see the rest.')}</div>}
                 {!results.length && <div class="empty" style={{ padding: '20px' }}><b>{t('No product matches “{q}”', { q: query })}</b>{can('products.edit') && <Btn size="sm" icon="plus" onClick={() => navigate('/products/new?name=' + encodeURIComponent(query))}>{t('Add new product')}</Btn>}</div>}
               </div>
             )}
@@ -476,6 +519,7 @@ export default function SellPage() {
           {custBtn}
           <Dropdown trigger={({ toggle }) => <button class="btn icon" onClick={toggle} aria-label={t('More actions')} title={t('More actions')}><Icon name="more" /></button>} width="270px">
             <a href="#/sales"><Icon name="undo" size={18} />{t('Return items / find a receipt')}<span class="spacer" /><Kbd>F12</Kbd></a>
+            <button onClick={priceCheck}><Icon name="tag" size={18} />{t('Price check')}<span class="spacer" /><Kbd>Ctrl I</Kbd></button>
             {S.modulesOn.value.wholesale && <button onClick={() => setWholesale(!c.wholesale)}><Icon name="truck" size={18} />{c.wholesale ? t('Switch to retail prices') : t('Use wholesale prices')}</button>}
             <button onClick={async () => { const n = await promptText({ title: t('Receipt note'), label: t('Shown on the receipt'), value: c.note, multiline: true }); if (n != null) setNote(n); }}><Icon name="note" size={18} />{c.note ? t('Edit receipt note') : t('Add receipt note')}</button>
             {can('sell.drawer') && <button onClick={drawer}><Icon name="drawer" size={18} />{t('Open cash drawer')}<span class="spacer" /><Kbd>F10</Kbd></button>}
@@ -540,6 +584,11 @@ export default function SellPage() {
   );
 }
 
+function BatchHint({ h }) {
+  const days = h.expiry ? Math.round((new Date(h.expiry + 'T00:00').getTime() - new Date(dayKey(Date.now()) + 'T00:00').getTime()) / 86400000) : null;
+  return <span class="mono">{t('Batch')} {h.batch_no}{h.expiry ? ' · ' + t('exp') + ' ' + h.expiry : ''}{days != null && days <= 30 ? <span class="badge warn" style={{ marginLeft: '6px' }}>{days <= 0 ? t('expires today') : tn(days, 'expires in {n} day', 'expires in {n} days')}</span> : null}</span>;
+}
+
 function CartLine({ l, sel, n }) {
   const p = catalog.value.byId.get(l.product_id);
   const weighed = ['kg', 'g', 'l', 'ml', 'm'].includes(l.unit);
@@ -557,6 +606,7 @@ function CartLine({ l, sel, n }) {
         {l.discount_total > 0 && <span class="disc">-{kes(l.discount_total)}</span>}
         {l.serial && <span class="mono">SN {l.serial}</span>}
         {l.batch_no && <span class="mono">{t('Batch')} {l.batch_no}</span>}
+        {!l.batch_no && l.batch_hint && <BatchHint h={l.batch_hint} />}
         {staff && !S.modulesOn.value.services && <span>· {staff.name.split(' ')[0]}</span>}
         {l.modifiers?.length > 0 && <span>+ {l.modifiers.map((m) => m.name).join(', ')}</span>}
         {l.note && <span>“{l.note}”</span>}

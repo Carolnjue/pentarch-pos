@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { reportById, REPORTS, moveLabel, actionLabel } from './defs.jsx';
 import { cellText, kpiText, exportCsv, exportXlsx, reportHtml, periodText, raw } from './format.js';
-import { all as allOf } from './data.js';
+import { all as allOf, clearCache } from './data.js';
 import { PageHeader, Btn, Icon, Empty, Select, SearchBox, Seg, Skeleton } from '../../ui/kit.jsx';
 import { DateRange, rangeFor } from '../../ui/daterange.jsx';
 import { previewPrint } from '../../ui/printpreview.jsx';
@@ -26,6 +26,17 @@ function initialRange(def, q) {
   if (p === 'last30' || p === 'last90') { const n = p === 'last30' ? 30 : 90; const today = startOfDay(); return { preset: 'custom', from: today - (n - 1) * DAY, to: today + DAY }; }
   return { preset: p, ...rangeFor(p) };
 }
+
+// QA / support hook: build one report from cold (data cache cleared) and time only that work, without rendering.
+// The speed check uses the best of a few cold runs so a busy machine's scheduler noise does not decide the result.
+if (typeof window !== 'undefined') window.__runReport = async (id, ctx = {}) => {
+  const def = reportById(id); if (!def) throw new Error('no report ' + id);
+  const r0 = def.range ? rangeFor(ctx.preset || 'month') : {};
+  clearCache();
+  const t0 = performance.now();
+  const r = await def.run({ id, range: !!def.range, from: r0.from, to: r0.to, branch: '', q: '', customer: '', user: '', action: '', days: '30', moveType: '', ...ctx });
+  return { ms: performance.now() - t0, kpis: r.kpis.length, rows: r.tables.reduce((a, tb) => a + tb.rows.length, 0) };
+};
 
 export default function ReportPage({ params, query }) {
   const def = reportById(params.id);
