@@ -6,3 +6,6 @@ app/qa/*.png
 cloud/qa/*.png
 docs/build/out/
 .claude/
+app/qa/types/
+app/qa/*.pdf
+app/qa/*.xlsx
