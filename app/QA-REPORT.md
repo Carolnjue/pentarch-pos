@@ -1,5 +1,20 @@
 # Pentarch POS app — QA report
 
+## Second pass — light welcome, quick-key pages (26 Dec 2026)
+
+- `qa/scripts/redesign.mjs`: 53/53. It adds quick-key pages (add page, add product, Alt+1/Alt+2, saved to `quick_key_pages`, delete). The phone sweep now covers `purchasing`.
+- Unit tests 34/34. Kiswahili 2,850/2,850.
+- Re-run, all green: `flows-sell` 12, `flows-products` 6, `flows-shell` 10, `flows-onboarding` 3, `first-time-cashier` 6 (EN and SW), `empty-states`, `flows-restaurant` 17, `flows-quotes` 9, `flows-demo-embed` 6, `flows-inventory` 19, `flows-services` 7, `first-time-cashier-p2` 7, `flows-kds-sync` 6, `flows-sync` 8.
+- `flows-reports`: 14 of 15 steps pass. The report-correctness steps all pass.
+  - The speed step is the one that fails, and only when the machine is busy. Dead stock took 359 ms on a quiet run (it was 1,044 ms before this fix). With other build agents on the same 2-CPU machine (load average 5), dead stock took 1,589 ms and stock movement 1,468 ms.
+- Defects fixed in this pass:
+  - A code-split screen could stay on its loading skeleton forever if a background preload resolved between render and effect. This was the `flows-quotes` and `flows-shell` first-step timeouts. Fixed in `lib/lazy.jsx` (re-renders, and retries a failed chunk 3 times).
+  - The `flows-reports` wait could read the previous report's empty state.
+  - Phone page titles were truncated.
+  - Phone tables wider than the screen were clipped.
+  - Narrow KPI values were cut off.
+  - The phone lock screen did not scroll to the PIN pad.
+
 ## UI redesign 2027 — "Pentarch Till" (26 Dec 2026)
 
 Design notes: `../docs/ui-redesign-2027.md`. New script `qa/scripts/redesign.mjs` (1440×900 + 390×844, Chromium with a fake camera; `CAM_Y4M=<y4m>` feeds a real EAN-13 into the camera); screenshots in `/home/claude/out/pos/`.

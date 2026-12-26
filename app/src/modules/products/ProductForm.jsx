@@ -19,6 +19,7 @@ import { barcodeSvg } from '../../print/print.js';
 import { pickProduct } from './picker.jsx';
 import { quickCategory } from './Categories.jsx';
 import * as S from '../../state.js';
+import { syncQuickKeys } from '../sell/quickkeys.js';
 import { t } from '../../i18n/index.js';
 
 const UNITS = ['pc', 'kg', 'g', 'l', 'ml', 'm', 'box', 'pack', 'pair', 'dozen', 'bag', 'roll', 'ft', 'tin', 'bottle', 'plate', 'hour'];
@@ -81,6 +82,7 @@ export default function ProductForm({ params, query }) {
       if (rec.type === 'service' || rec.type === 'non_stock' || rec.type === 'composite') rec.track_stock = false;
       if (rec.type === 'weight' && !rec.plu) rec.plu = String(Math.floor(Math.random() * 90000) + 10000);
       const saved = await save('products', rec, { audit: { action: isNew ? 'product.create' : 'product.update', details: { name: rec.name } } });
+      if (!!rec.favourite !== !!orig?.favourite || (isNew && rec.favourite)) await syncQuickKeys([{ id: saved.id, on: !!rec.favourite }]);
       if (orig && orig.price !== rec.price) await audit('price.change', 'products', saved.id, { name: rec.name, from: orig.price, to: rec.price });
       const newMoves = [];
       if (f.has_variants) {
@@ -163,7 +165,7 @@ export default function ProductForm({ params, query }) {
               {more && mods.wholesale && <Input label={t('Wholesale from quantity')} type="number" value={f.wholesale_min_qty || ''} onValue={(v) => set({ wholesale_min_qty: parseFloat(v) || 0 })} hint={t('Wholesale customers always get it')} />}
               <div class="full row wrap" style={{ gap: '20px' }}>
                 {more && <Switch checked={f.allow_price_edit} onChange={(v) => set({ allow_price_edit: v })} label={t('Ask for price when selling')} sub={t('For items with varying prices')} />}
-                <Switch checked={f.favourite} onChange={(v) => set({ favourite: v })} label={t('Quick key (favourite)')} sub={t('Shows first on the Sell screen')} />
+                <Switch checked={f.favourite} onChange={(v) => set({ favourite: v })} label={t('Quick key on the till')} sub={t('Adds it to the first quick-key page on Sell')} />
                 <Switch checked={f.active !== false} onChange={(v) => set({ active: v })} label={t('Active')} sub={t('Inactive items cannot be sold')} />
               </div>
               {more && bp && (
@@ -221,7 +223,7 @@ export default function ProductForm({ params, query }) {
             <div class="lbl" style={{ marginBottom: '8px' }}>{t('Barcode')}</div>
             <div class="input-wrap"><Icon name="barcode" size={18} /><input class="input mono" value={f.barcode} placeholder={t('Scan or type')} data-barcode-field="1" data-scan="keep" aria-label={t('Barcode')} onInput={(e) => set({ barcode: e.target.value.trim() })} /></div>
             <div class="row gap-s" style={{ marginTop: '8px' }}>
-              <Btn size="sm" icon="sparkle" onClick={genBarcode}>{t('Generate EAN-13')}</Btn>
+              <Btn size="sm" icon="barcode" onClick={genBarcode}>{t('Generate EAN-13')}</Btn>
               <Btn size="sm" onClick={genCode128}>{t('Code 128 from SKU')}</Btn>
             </div>
             {bcSvg && <div style={{ marginTop: '12px', background: '#fff', padding: '8px', border: '1px solid var(--line)', borderRadius: '10px' }} dangerouslySetInnerHTML={{ __html: bcSvg }} />}

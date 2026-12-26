@@ -31,8 +31,8 @@ const retR = (a = R.from, z = R.to, br) => T.returns.filter((r) => inR(r.created
 
 async function open(id, q = '') {
   await page.evaluate(() => { window.__report = null; }).catch(() => {});
-  await page.goto(BASE + '#/reports/' + id + (q ? '?' + q : ''));
-  await page.waitForFunction((id) => (window.__report?.id === id && !document.querySelector('.rpt-body.busy') && location.hash.includes(window.__report.id)) || document.querySelector('.rpt .empty'), id, { timeout: 15000 });
+  await page.goto(BASE + '#/reports/' + id + (q ? '?' + q : '')); await sleep(300);
+  await page.waitForFunction((id) => (window.__report?.id === id && !document.querySelector('.rpt-body.busy') && location.hash.includes(window.__report.id)) || (location.hash.includes('/reports/' + id) && !document.querySelector('.rpt-body.busy') && document.querySelector('.rpt .empty')), id, { timeout: 15000 });
   await sleep(150);
   return page.evaluate(() => window.__report);
 }

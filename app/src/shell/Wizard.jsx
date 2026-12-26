@@ -56,7 +56,7 @@ export default function Wizard() {
   return (
     <div class="wizard">
       <aside class="steps" aria-label={t('Setup steps')}>
-        <div class="row" style={{ marginBottom: '18px' }}><img src="/pos/brand/pentarch-mark.svg" alt="" width="34" height="34" /><b class="desk-only" style={{ color: '#fff', font: '800 18px var(--f-head)' }}>{t('Set up')}</b></div>
+        <div class="row" style={{ marginBottom: '18px' }}><img src="/pos/brand/pentarch-mark.svg" alt="" width="34" height="34" /><b class="desk-only" style={{ color: 'var(--text)', font: '700 18px var(--f-head)' }}>{t('Set up')}</b></div>
         {STEPS.map((s, k) => <div class={'step' + (k === i ? ' on' : k < i ? ' done' : '')}><i>{k < i ? <Icon name="check" size={14} stroke={3} /> : k + 1}</i><span>{t(s)}</span></div>)}
         <div class="spacer" />
         <button class="btn ghost sm desk-only" style={{ color: '#aab5cf' }} onClick={finishSetup}>{t('Skip setup for now')}</button>

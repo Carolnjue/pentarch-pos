@@ -73,7 +73,11 @@ A full-width **function-key bar** runs along the bottom. At ≤1100 px the rail 
   - a stock word only when the item is low ("5 left", amber) or out (red);
   - one line of grey context only when it changes what happens on tap ("Choose size / colour", "Sold by kg", "45 min").
 - **List mode.** A grid/list toggle, remembered per device, gives rows of name, SKU and barcode, stock and price. Wholesale, hardware and pharmacy staff who work by code prefer it.
-- **Quick keys.** The owner arranges them: Edit quick keys → add (product picker), move earlier or later, remove. They are stored in `business.settings.quick_keys`, so they sync to every till. Shops that never set them fall back to products marked favourite.
+- **Quick keys.** The owner arranges them: Edit quick keys → add (product picker), move earlier or later, remove.
+  - **Pages** (like Square's grid pages): + Page, rename, delete. Pages show as tabs above the keys, and Alt+1…9 switches between them.
+  - Storage: `business.settings.quick_key_pages` `[{id, name, ids}]`, plus `quick_keys` (all ids) for older tills. Both sync to every till.
+  - The product's "Quick key on the till" switch and the till stay in step both ways (`modules/sell/quickkeys.js`).
+  - Shops that never set quick keys fall back to products marked favourite.
 - **Quantity multiplier.** Type `3*` (or `3x`) and the box turns it into a "3 ×" chip. The next scan or tap gets that quantity, and Backspace or Esc clears it. F5 asks for the quantity directly. The old inline form `3*jogoo` still works.
 - **Function keys**, shown on the bar and in the F1 sheet:
 
@@ -158,7 +162,9 @@ The rest were already in place and are kept:
 
 ### Other screens
 
-- **Welcome**: the three-card grid is replaced by a numbered list of three actions next to the headline, with the free trial first.
+- **Welcome**: light, like the till. The headline and a numbered list of three actions (free trial first) sit on the left; a real screenshot of the till (`public/brand/till-preview.webp`, precached for offline) sits on the right, and the footer sits at the bottom. At 1440×900 the screen is balanced, with no empty lower half. Below 1100 px it becomes one column without the picture.
+- **Lock screen, setup wizard, boot screen and kitchen display** are light as well. The rule is light by default everywhere; only the navigation sidebar keeps the ink brand colour.
+- **Dashboard headline**: a white card with a teal rule. The dark bar and the sparkle icon are gone.
 - **Stock**: the action tiles have plain mono icons; the coloured bubbles are gone.
 - **Tabs, settings navigation, wizard steps, tender methods and report period pickers** now wrap instead of scrolling sideways on phones.
 - **Printed documents** (invoice, quote, PO, GRN): the gradient strip is replaced by a 2 px ink rule.
@@ -210,6 +216,4 @@ Screenshots: `/home/claude/out/pos/` (`d*` desktop, `m*` phone, `p-*` presets).
   - Mitigation: the print dialog fallback always works.
 - **Gap:** M-Pesa STK needs Daraja keys per business; without them the till asks for the code.
   - Mitigation: none in the app; this is unchanged from 2026.
-- **Gap:** quick keys have no pages or folders yet (Square has pages).
-  - Mitigation: the category rail covers browsing.
-  - Next step: quick-key pages.
+- **Closed in the second pass:** quick-key pages; dead-stock report about 3× faster (reads only the moves of items that did not sell); a code-split screen could hang on its loading skeleton if a background preload finished between render and effect (`lib/lazy.jsx` now re-renders and retries); phone top bar truncated page titles (the shift and language chips moved into the user menu on phones); phone tables could be cut off (pixel column widths become proportional on phones).

@@ -64,8 +64,8 @@ export function Lock() {
         <div class="row" style={{ gap: '12px' }}>
           <img src="/pos/brand/pentarch-mark.svg" alt="" width="40" height="40" />
           <div class="grow"><b style={{ font: '800 19px var(--f-head)' }}>Pentarch POS</b><div class="muted small">{business.value?.name}{branch.value ? ' · ' + branch.value.name : ''}</div></div>
-          <div class="seg" style={{ background: 'var(--ink-2)' }}>
-            {['en', 'sw'].map((l) => <button style={{ color: lang.value === l ? 'var(--text)' : '#cfd6e6' }} class={lang.value === l ? 'on' : ''} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
+          <div class="seg" >
+            {['en', 'sw'].map((l) => <button class={lang.value === l ? 'on' : ''} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
           </div>
         </div>
         <div style={{ marginTop: '10px' }}>
@@ -75,7 +75,7 @@ export function Lock() {
         <h1 style={{ marginTop: '6px' }}>{t('Who is selling?')}</h1>
         <div class="staff-grid" role="listbox" aria-label={t('Staff')}>
           {list.map((u) => (
-            <button class={'staff-tile' + (sel === u.id ? ' on' : '')} role="option" aria-selected={sel === u.id} onClick={() => { setSel(u.id); setPin(''); setPwMode(false); }}>
+            <button class={'staff-tile' + (sel === u.id ? ' on' : '')} role="option" aria-selected={sel === u.id} onClick={() => { setSel(u.id); setPin(''); setPwMode(false); if (window.innerWidth <= 860) setTimeout(() => document.querySelector('.lock .r')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }}>
               <Avatar name={u.name} />
               <b>{u.name.split(' ')[0]}</b>
               <small>{t(ROLE_LABELS[u.role] || u.role)}</small>
@@ -86,34 +86,34 @@ export function Lock() {
         {isDemo.value && (
           <div class="row wrap" style={{ marginTop: 'auto', paddingBottom: '20px' }}>
             <span class="muted small">{t('Demo — your changes stay in this browser')}</span>
-            <button class="btn ghost sm" style={{ color: '#fff' }} onClick={() => exitDemo()}><Icon name="logout" size={16} />{t('Leave demo')}</button>
+            <button class="btn ghost sm" style={{ color: 'var(--text)' }} onClick={() => exitDemo()}><Icon name="logout" size={16} />{t('Leave demo')}</button>
           </div>
         )}
       </div>
       <div class="r">
         <div class="pin-box">
           {!selUser ? (
-            <div class="center" style={{ color: '#9aa6c2' }}>
-              <div style={{ width: '84px', height: '84px', borderRadius: '26px', background: 'var(--ink-3)', display: 'grid', placeItems: 'center', margin: '0 auto 16px', color: 'var(--sun)' }}><Icon name="lock" size={36} /></div>
-              <h2 style={{ color: '#fff' }}>{t('Locked')}</h2>
-              <p style={{ color: '#9aa6c2' }}>{t('Tap your name, then enter your 4-digit PIN.')}</p>
+            <div class="center" style={{ color: 'var(--mute)' }}>
+              <div style={{ width: '84px', height: '84px', borderRadius: '26px', background: 'var(--paper-2)', display: 'grid', placeItems: 'center', margin: '0 auto 16px', color: 'var(--ink)' }}><Icon name="lock" size={36} /></div>
+              <h2 style={{ color: 'var(--text)' }}>{t('Locked')}</h2>
+              <p style={{ color: 'var(--mute)' }}>{t('Tap your name, then enter your 4-digit PIN.')}</p>
             </div>
           ) : pwMode ? (
             <form onSubmit={submitPw} class="col" style={{ gap: '14px' }}>
-              <div class="center"><Avatar name={selUser.name} size={64} /><h2 style={{ color: '#fff', marginTop: '10px' }}>{selUser.name}</h2></div>
-              <label class="lbl" style={{ color: '#cfd6e6' }} for="ownpw">{t('Account password')}</label>
+              <div class="center"><span style={{ display: "inline-block" }}><Avatar name={selUser.name} size={64} /></span><h2 style={{ color: 'var(--text)', marginTop: '10px' }}>{selUser.name}</h2></div>
+              <label class="lbl" style={{ color: 'var(--body)' }} for="ownpw">{t('Account password')}</label>
               <input id="ownpw" class={'input' + (err ? ' bad' : '')} type="password" autoFocus value={pw} onInput={(e) => setPw(e.target.value)} />
               <button class="btn sun lg block" type="submit">{t('Unlock')}</button>
-              <button type="button" class="btn ghost" style={{ color: '#cfd6e6' }} onClick={() => setPwMode(false)}>{t('Use PIN instead')}</button>
+              <button type="button" class="btn ghost" style={{ color: 'var(--body)' }} onClick={() => setPwMode(false)}>{t('Use PIN instead')}</button>
             </form>
           ) : (
             <>
-              <div class="center"><Avatar name={selUser.name} size={64} /><h2 style={{ color: '#fff', marginTop: '10px' }}>{t('Hello, {name}', { name: selUser.name.split(' ')[0] })}</h2>
-                <p style={{ color: '#9aa6c2', margin: '4px 0 0' }}>{t('Enter your PIN')}</p></div>
-              <div class={'pin-dots' + (err ? ' shake' : '')} style={{ color: '#fff' }} aria-live="polite">{[0, 1, 2, 3].map((i) => <i class={pin.length > i ? 'on' : ''} />)}</div>
-              <NumPad dark onKey={key} showDot={false} />
-              {pinHint && selUser.role === 'owner' && <p class="center small" style={{ color: 'var(--sun)', marginTop: '12px' }}>{t('First sign-in on this device: the owner PIN is 1234. Change it in Settings → Staff.')}</p>}
-              {selUser.role === 'owner' && !isDemo.value && <button class="btn ghost block" style={{ color: '#cfd6e6', marginTop: '10px' }} onClick={() => setPwMode(true)}><Icon name="key" size={16} />{t('Forgot PIN? Use account password')}</button>}
+              <div class="center"><span style={{ display: "inline-block" }}><Avatar name={selUser.name} size={64} /></span><h2 style={{ color: 'var(--text)', marginTop: '10px' }}>{t('Hello, {name}', { name: selUser.name.split(' ')[0] })}</h2>
+                <p style={{ color: 'var(--mute)', margin: '4px 0 0' }}>{t('Enter your PIN')}</p></div>
+              <div class={'pin-dots' + (err ? ' shake' : '')} style={{ color: 'var(--text)' }} aria-live="polite">{[0, 1, 2, 3].map((i) => <i class={pin.length > i ? 'on' : ''} />)}</div>
+              <NumPad onKey={key} showDot={false} />
+              {pinHint && selUser.role === 'owner' && <p class="center small" style={{ color: 'var(--sun-d)', marginTop: '12px' }}>{t('First sign-in on this device: the owner PIN is 1234. Change it in Settings → Staff.')}</p>}
+              {selUser.role === 'owner' && !isDemo.value && <button class="btn ghost block" style={{ color: 'var(--body)', marginTop: '10px' }} onClick={() => setPwMode(true)}><Icon name="key" size={16} />{t('Forgot PIN? Use account password')}</button>}
             </>
           )}
         </div>

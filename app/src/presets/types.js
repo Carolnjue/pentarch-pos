@@ -15,7 +15,7 @@ export const BUSINESS_TYPES = [
     modules: { variants: true, loyalty: true } },
   { id: 'electronics', label: 'Electronics, phones & solar', icon: 'phone', color: '#182A55', vat: true, salesPerDay: 12, pattern: 'fashion',
     modules: { serials: true, credit: true, quotes: true } },
-  { id: 'cosmetics', label: 'Cosmetics & beauty shop', icon: 'sparkle', color: '#C9301F', vat: false, salesPerDay: 30, pattern: 'fashion',
+  { id: 'cosmetics', label: 'Cosmetics & beauty shop', icon: 'droplet', color: '#C9301F', vat: false, salesPerDay: 30, pattern: 'fashion',
     modules: { loyalty: true, batches: false } },
   { id: 'butchery', label: 'Butchery', icon: 'scale', color: '#C9301F', vat: false, salesPerDay: 60, pattern: 'retail',
     modules: { weights: true, credit: true } },

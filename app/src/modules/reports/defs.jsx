@@ -371,8 +371,14 @@ export const REPORTS = [
     async run(ctx) {
       const days = +ctx.days || 30;
       const t1 = startOfDay() + DAY;
-      const [prods, lv, ss, last] = await Promise.all([D.all('products'), D.levels(), D.salesIn(t1 - days * DAY, t1).then((x) => x.filter((s) => E.inBranch(ctx.branch)(s) && s.status !== 'void')), D.lastSoldMap()]);
-      const rows = E.deadStock(E.stockValuation(prods, lv, ctx.branch), ss, days, last).map((r) => ({ ...r, status: r.sold === 0 ? t('Not sold') : t('Slow') }));
+      const [prods, lv, ss] = await Promise.all([D.all('products'), D.levels(), D.salesIn(t1 - days * DAY, t1).then((x) => x.filter((s) => E.inBranch(ctx.branch)(s) && s.status !== 'void'))]);
+      // last sale: from the window's sales when the item sold in it; otherwise read only that item's moves (fast — dead items have few)
+      const last = new Map();
+      for (const s of ss) for (const l of s.lines) if ((last.get(l.product_id) || 0) < s.created_at) last.set(l.product_id, s.created_at);
+      const val = E.stockValuation(prods, lv, ctx.branch);
+      const older = await D.lastSoldFor(val.filter((r) => r.qty > 0 && !last.has(r.id)).map((r) => r.id));
+      for (const [k, v] of older) last.set(k, v);
+      const rows = E.deadStock(val, ss, days, last).map((r) => ({ ...r, status: r.sold === 0 ? t('Not sold') : t('Slow') }));
       const dead = rows.filter((r) => r.sold === 0);
       const cost = canCost();
       return {

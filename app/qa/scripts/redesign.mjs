@@ -107,6 +107,29 @@ const ean = (d12) => { let s = 0; for (let i = 0; i < 12; i++) s += +d12[i] * (i
     const biz = (await idb(page, 'business'))[0];
     if (!Array.isArray(biz.settings.quick_keys) || biz.settings.quick_keys.length !== n0) throw new Error('quick_keys not saved: ' + JSON.stringify(biz.settings.quick_keys));
   });
+  await S('quick-key pages: add a page, put a product on it, switch with Alt+2, rename, delete', async () => {
+    await page.locator('.rail-a', { hasText: 'Quick keys' }).click(); await sleep(150);
+    await page.getByRole('button', { name: 'Edit quick keys' }).click(); await sleep(150);
+    await page.locator('.qk-pages .add').click(); await page.waitForSelector('.modal input');
+    await page.keyboard.type('Drinks', { delay: 70 }); await page.keyboard.press('Enter'); await sleep(400);
+    if ((await page.locator('.qk-pages button[role=tab]').count()) !== 2) throw new Error('page not added');
+    await page.getByRole('button', { name: 'Add product' }).first().click(); await page.waitForSelector('.modal input');
+    await page.keyboard.type('coca', { delay: 70 }); await sleep(250); await page.keyboard.press('Enter'); await sleep(400);
+    if ((await page.locator('.tiles .tile.qk-edit').count()) !== 1) throw new Error('product not on page 2');
+    await page.getByRole('button', { name: 'Done' }).click(); await sleep(200);
+    await shot(page, 'd07b-quick-key-pages');
+    await page.keyboard.press('Alt+1'); await sleep(200);
+    const p1 = await page.locator('.tiles .tile').count();
+    await page.keyboard.press('Alt+2'); await sleep(200);
+    const p2 = await page.locator('.tiles .tile').count();
+    if (p2 !== 1 || p1 < 3) throw new Error(`pages show ${p1} / ${p2} tiles`);
+    const biz = (await idb(page, 'business'))[0];
+    if (biz.settings.quick_key_pages?.length !== 2 || biz.settings.quick_key_pages[1].name !== 'Drinks') throw new Error('pages not saved');
+    await page.getByRole('button', { name: 'Edit quick keys' }).click(); await sleep(150);
+    await page.getByRole('button', { name: 'Delete page' }).click(); await page.locator('.modal').getByRole('button', { name: 'Delete page' }).click(); await sleep(400);
+    await page.getByRole('button', { name: 'Done' }).click();
+    if (await page.locator('.qk-pages').count()) throw new Error('page tabs still shown with one page');
+  });
   await S('camera scanner dialog opens (fake camera), closes cleanly', async () => {
     await page.keyboard.press('F3'); await page.waitForSelector('.cam-modal', { timeout: 4000 }); await sleep(1200);
     await shot(page, 'd08-camera');
@@ -232,7 +255,7 @@ for (const [type, check] of [['butchery', 'scale'], ['car_wash', 'carwash'], ['e
     await shot(page, 'm06-done');
     await page.keyboard.press('Enter'); await sleep(300);
   });
-  const routes = ['home', 'sales', 'products', 'inventory', 'inventory/counts', 'purchases', 'customers', 'shifts', 'expenses', 'reports', 'reports/sales?preset=week', 'reports/profit?preset=month', 'settings', 'settings/printing', 'settings/staff', 'help'];
+  const routes = ['home', 'sales', 'products', 'inventory', 'inventory/counts', 'purchasing', 'customers', 'shifts', 'expenses', 'reports', 'reports/sales?preset=week', 'reports/profit?preset=month', 'settings', 'settings/printing', 'settings/staff', 'help'];
   for (const r of routes) {
     await S('phone no sideways scroll: ' + r, async () => {
       await page.goto(BASE + '#/' + r); await sleep(800);

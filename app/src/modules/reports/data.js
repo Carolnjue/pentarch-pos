@@ -52,6 +52,14 @@ export async function batchMoves(productIds) {
   if (!productIds.length) return [];
   return db().stock_moves.where('product_id').anyOf(productIds).toArray();
 }
+/** Last sale moves for a few products only (dead stock: products that did not sell in the window, so they have few moves). */
+export async function lastSoldFor(ids) {
+  const m = new Map();
+  if (!ids.length) return m;
+  const moves = await db().stock_moves.where('product_id').anyOf(ids).toArray();
+  for (const mv of moves) if (mv.type === 'sale' && !mv.deleted && (m.get(mv.product_id) || 0) < mv.created_at) m.set(mv.product_id, mv.created_at);
+  return m;
+}
 /** Last sale move per product (one pass over the sale moves index). */
 export const lastSoldMap = () => memo(`${ns()}|lastSold`, async () => {
   const m = new Map();

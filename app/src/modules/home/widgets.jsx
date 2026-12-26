@@ -73,7 +73,6 @@ export function KpiRow({ f }) {
   return (
     <div class="col" style={{ gap: '12px' }}>
       <div class="dash-headline" data-testid="headline">
-        <span class="dh-ico"><Icon name="sparkle" size={18} /></span>
         <span class="grow">{headline(f)}{f.today.top[0] ? <span class="mute"> {t('Best seller: {p}.', { p: f.today.top[0].name })}</span> : null}</span>
         {can('reports.view') && <a class="btn sm" href={'#/reports/sales' + today}>{t('Today\'s report')}<Icon name="chevron-right" size={15} /></a>}
       </div>

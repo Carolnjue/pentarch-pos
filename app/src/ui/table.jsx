@@ -21,7 +21,9 @@ export function VirtualTable({ rows, columns, rowHeight = 52, onRowClick, height
     return out;
   }, [rows, sort, columns]);
   const tpl = columns.map((c) => c.width || '1fr').join(' ');
-  const tplM = columns.filter((c) => !c.hideMobile).map((c) => c.width || '1fr').join(' ');
+  // phones: fixed pixel widths become proportional shares of the screen, so no table is wider than the phone
+  const mw = (w) => { const px = /^(\d+)px$/.exec(w || ''); if (px) return `minmax(0, ${(+px[1] / 100).toFixed(2)}fr)`; const mm = /^minmax\((\d+)px,\s*([\d.]+fr)\)$/.exec(w || ''); return mm ? `minmax(0, ${mm[2]})` : w || '1fr'; };
+  const tplM = columns.filter((c) => !c.hideMobile).map((c) => mw(c.width)).join(' ');
   const start = Math.max(0, Math.floor((scroll - 44) / rowHeight) - 6);
   const end = Math.min(sorted.length, Math.ceil((scroll + vh) / rowHeight) + 6);
   const isM = typeof window !== 'undefined' && window.innerWidth <= 720;

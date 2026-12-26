@@ -85,15 +85,15 @@
 .q-f { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--surface-2); }
 
 /* kitchen display */
-.kds { min-height: 100%; background: var(--ink); color: #fff; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+.kds { min-height: 100%; background: var(--paper); color: var(--text); padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
 .kds-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.kds-top h1 { color: #fff; display: flex; align-items: center; gap: 8px; font-size: 22px; }
-.kds-top h1 .ic { color: var(--sun); }
-.kds .seg { background: rgba(255, 255, 255, .08); }
-.kds .seg button { color: #c9d2e6; min-height: 40px; } .kds .seg button.on { background: var(--surface); color: var(--ink); }
-.kds-top > .btn { --bg: rgba(255, 255, 255, .08); --bd: rgba(255, 255, 255, .18); --fg: #fff; }
+.kds-top h1 { color: var(--text); display: flex; align-items: center; gap: 8px; font-size: 22px; }
+.kds-top h1 .ic { color: var(--mute); }
+
+.kds .seg button { min-height: 40px; }
+
 .kds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; align-items: start; }
-.kt { background: var(--surface); color: var(--text); border-radius: var(--r-lg); overflow: hidden; box-shadow: 0 10px 30px -14px rgba(0, 0, 0, .6); display: flex; flex-direction: column; border-top: 8px solid var(--teal); animation: rise .25s var(--ease); }
+.kt { background: var(--surface); color: var(--text); border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); display: flex; flex-direction: column; border-top: 6px solid var(--teal); animation: rise .25s var(--ease); }
 .kt-warn { border-top-color: var(--sun); } .kt-late { border-top-color: var(--coral); } .kt-void { border-top-color: var(--coral-d); } .kt-done { border-top-color: #9aa3b5; opacity: .9; }
 .kt-h { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
 .kt-where { font: 800 24px/1.1 var(--f-head); letter-spacing: -.02em; }

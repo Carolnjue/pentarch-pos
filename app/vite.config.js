@@ -12,7 +12,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['brand/*.svg', 'icons/*.png'],
+      includeAssets: ['brand/*.svg', 'brand/*.webp', 'icons/*.png'],
       manifest: {
         id: '/pos/',
         name: 'Pentarch POS',
@@ -22,8 +22,8 @@ export default defineConfig({
         scope: '/pos/',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#0A1530',
-        theme_color: '#0A1530',
+        background_color: '#F3F2EE',
+        theme_color: '#F3F2EE',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -31,7 +31,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'],
         navigateFallback: '/pos/index.html',
         navigateFallbackDenylist: [/^\/wp-json/, /^\/pos\/agents/],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

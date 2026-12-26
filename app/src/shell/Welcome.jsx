@@ -14,19 +14,19 @@ export default function Welcome() {
   return (
     <div class="welcome">
       <div class="inner">
-        <header class="row" style={{ marginBottom: '40px' }}>
+        <header class="row" style={{ marginBottom: '28px' }}>
           <img src="/pos/brand/pentarch-mark.svg" alt="" width="42" height="42" />
-          <div class="grow"><b style={{ font: '800 21px var(--f-head)', whiteSpace: 'nowrap' }}>Pentarch POS</b><div class="desk-only" style={{ color: '#8f9bb8', fontSize: '13px' }}>{t('by Pentarch Systems')}</div></div>
-          <div class="seg" style={{ background: 'var(--ink-2)' }}>{['en', 'sw'].map((l) => <button style={{ color: lang.value === l ? 'var(--text)' : '#cfd6e6' }} class={lang.value === l ? 'on' : ''} onClick={() => setLang(l)} aria-pressed={lang.value === l} aria-label={l === 'en' ? 'English' : 'Kiswahili'}><span class="desk-only">{l === 'en' ? 'English' : 'Kiswahili'}</span><span class="mobile-only">{l.toUpperCase()}</span></button>)}</div>
+          <div class="grow"><b style={{ font: '800 21px var(--f-head)', whiteSpace: 'nowrap' }}>Pentarch POS</b><div class="desk-only" style={{ color: 'var(--mute)', fontSize: '13px' }}>{t('by Pentarch Systems')}</div></div>
+          <div class="seg" >{['en', 'sw'].map((l) => <button class={lang.value === l ? 'on' : ''} onClick={() => setLang(l)} aria-pressed={lang.value === l} aria-label={l === 'en' ? 'English' : 'Kiswahili'}><span class="desk-only">{l === 'en' ? 'English' : 'Kiswahili'}</span><span class="mobile-only">{l.toUpperCase()}</span></button>)}</div>
         </header>
         {view === 'home' && <Home go={setView} />}
         {view === 'demo' && <DemoPick back={() => setView('home')} />}
         {view === 'trial' && <Trial back={() => setView('home')} />}
         {view === 'signin' && <SignIn back={() => setView('home')} />}
-        <footer class="row wrap" style={{ marginTop: '48px', color: '#8f9bb8', fontSize: '14px', gap: '18px' }}>
+        <footer class="row wrap" style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid var(--line)', color: 'var(--mute)', fontSize: '14px', gap: '18px' }}>
           <span>+254 729 455 912</span><span>info@pentarchsystemssolutions.co.ke</span>
-          <a style={{ color: '#cfd6e6' }} href="https://pentarchsystemssolutions.co.ke/pos/#demo" target="_blank" rel="noopener">{t('Book a demo')}</a>
-          <a style={{ color: '#cfd6e6' }} href="https://wa.me/254729455912" target="_blank" rel="noopener">WhatsApp</a>
+          <a style={{ color: 'var(--body)' }} href="https://pentarchsystemssolutions.co.ke/pos/#demo" target="_blank" rel="noopener">{t('Book a demo')}</a>
+          <a style={{ color: 'var(--body)' }} href="https://wa.me/254729455912" target="_blank" rel="noopener">WhatsApp</a>
         </footer>
       </div>
     </div>
@@ -36,27 +36,33 @@ export default function Welcome() {
 function Home({ go }) {
   return (
     <div class="home-grid">
-      <div class="hero">
-        <h1>{t('Sell faster.')}<br /><em>{t('Know your shop.')}</em></h1>
-        <p>{t('The point of sale built for Kenyan businesses: M-Pesa, KRA tax codes, credit customers, barcode labels — and it keeps working when the internet does not.')}</p>
+      <div class="home-l">
+        <div class="hero">
+          <h1>{t('Sell faster.')}<br /><em>{t('Know your shop.')}</em></h1>
+          <p>{t('The point of sale built for Kenyan businesses: M-Pesa, KRA tax codes, credit customers, barcode labels — and it keeps working when the internet does not.')}</p>
+        </div>
+        <div class="choice-list">
+          <button class="choice primary" onClick={() => go('trial')}>
+            <span class="n mono">01</span>
+            <span class="grow"><h3>{t('Start 30-day free trial')}</h3><p>{t('Set up your own business in minutes. No card needed. Works offline from the first minute.')}</p></span>
+            <Icon name="arrow-right" size={20} />
+          </button>
+          <button class="choice" onClick={() => go('demo')}>
+            <span class="n mono">02</span>
+            <span class="grow"><h3>{t('Try the demo')}</h3><p>{t('Pick your type of business and play with a shop full of sample products and 30 days of sales.')}</p></span>
+            <Icon name="arrow-right" size={20} />
+          </button>
+          <button class="choice" onClick={() => go('signin')}>
+            <span class="n mono">03</span>
+            <span class="grow"><h3>{t('Sign in to my business')}</h3><p>{t('Already using Pentarch POS? Add this device and download your products, customers and history.')}</p></span>
+            <Icon name="arrow-right" size={20} />
+          </button>
+        </div>
       </div>
-      <div class="choice-list">
-        <button class="choice primary" onClick={() => go('trial')}>
-          <span class="n mono">01</span>
-          <span class="grow"><h3>{t('Start 30-day free trial')}</h3><p>{t('Set up your own business in minutes. No card needed. Works offline from the first minute.')}</p></span>
-          <Icon name="arrow-right" size={20} />
-        </button>
-        <button class="choice" onClick={() => go('demo')}>
-          <span class="n mono">02</span>
-          <span class="grow"><h3>{t('Try the demo')}</h3><p>{t('Pick your type of business and play with a shop full of sample products and 30 days of sales.')}</p></span>
-          <Icon name="arrow-right" size={20} />
-        </button>
-        <button class="choice" onClick={() => go('signin')}>
-          <span class="n mono">03</span>
-          <span class="grow"><h3>{t('Sign in to my business')}</h3><p>{t('Already using Pentarch POS? Add this device and download your products, customers and history.')}</p></span>
-          <Icon name="arrow-right" size={20} />
-        </button>
-      </div>
+      <figure class="preview desk-only">
+        <img src="/pos/brand/till-preview.webp" width="1600" height="956" alt={t('The Pentarch POS till: quick keys, cart and Pay button')} />
+        <figcaption><span><b>{t('Scan')}</b> {t('USB, Bluetooth or camera')}</span><span><b>{t('Pay')}</b> {t('cash, M-Pesa, card, credit')}</span><span><b>{t('Offline')}</b> {t('syncs when you reconnect')}</span></figcaption>
+      </figure>
     </div>
   );
 }
@@ -64,10 +70,10 @@ function Home({ go }) {
 function DemoPick({ back }) {
   const [busy, setBusy] = useState(null);
   return (
-    <div class="dark-panel">
-      <button class="btn ghost" style={{ color: '#cfd6e6', marginBottom: '14px' }} onClick={back}><Icon name="arrow-left" />{t('Back')}</button>
-      <h1 style={{ color: '#fff', fontSize: '34px' }}>{t('What kind of business?')}</h1>
-      <p style={{ color: '#aab5cf', margin: '8px 0 24px' }}>{t('We load realistic products, staff and a month of sales. Everything stays in this browser.')}</p>
+    <div class="light-panel">
+      <button class="btn ghost" style={{ color: 'var(--body)', marginBottom: '14px' }} onClick={back}><Icon name="arrow-left" />{t('Back')}</button>
+      <h1 style={{ color: 'var(--text)', fontSize: '34px' }}>{t('What kind of business?')}</h1>
+      <p style={{ color: 'var(--mute)', margin: '8px 0 24px' }}>{t('We load realistic products, staff and a month of sales. Everything stays in this browser.')}</p>
       <div class="type-grid">
         {BUSINESS_TYPES.map((b) => (
           <button class="type-tile" disabled={!!busy} onClick={async () => { setBusy(b.id); await startDemo(b.id); }}>
@@ -116,10 +122,10 @@ function Trial({ back }) {
   return (
     <div class="split-trial">
       <div>
-        <button class="btn ghost" style={{ color: '#cfd6e6', marginBottom: '14px' }} onClick={back}><Icon name="arrow-left" />{t('Back')}</button>
-        <h1 style={{ color: '#fff', fontSize: '34px' }}>{t('Start your free trial')}</h1>
-        <p style={{ color: '#aab5cf', marginTop: '10px' }}>{t('30 days, every feature, no card. You can start without internet — your business registers automatically when you connect.')}</p>
-        <ul style={{ color: '#cfd6e6', lineHeight: 2, paddingLeft: '18px' }}>
+        <button class="btn ghost" style={{ color: 'var(--body)', marginBottom: '14px' }} onClick={back}><Icon name="arrow-left" />{t('Back')}</button>
+        <h1 style={{ color: 'var(--text)', fontSize: '34px' }}>{t('Start your free trial')}</h1>
+        <p style={{ color: 'var(--mute)', marginTop: '10px' }}>{t('30 days, every feature, no card. You can start without internet — your business registers automatically when you connect.')}</p>
+        <ul style={{ color: 'var(--body)', lineHeight: 2, paddingLeft: '18px' }}>
           <li>{t('M-Pesa, cash, card, credit and split payments')}</li><li>{t('Barcode scanning and label printing')}</li><li>{t('Works offline, syncs to the cloud')}</li><li>{t('English and Kiswahili')}</li>
         </ul>
         {!online.value && <div class="callout warn"><Icon name="wifi-off" size={18} />{t('You are offline. You can still start — we register you later.')}</div>}
@@ -161,8 +167,8 @@ function SignIn({ back }) {
   };
   return (
     <div style={{ maxWidth: '460px' }}>
-      <button class="btn ghost" style={{ color: '#cfd6e6', marginBottom: '14px' }} onClick={back}><Icon name="arrow-left" />{t('Back')}</button>
-      <h1 style={{ color: '#fff', fontSize: '34px', marginBottom: '18px' }}>{t('Sign in to my business')}</h1>
+      <button class="btn ghost" style={{ color: 'var(--body)', marginBottom: '14px' }} onClick={back}><Icon name="arrow-left" />{t('Back')}</button>
+      <h1 style={{ color: 'var(--text)', fontSize: '34px', marginBottom: '18px' }}>{t('Sign in to my business')}</h1>
       <form class="card pad col" onSubmit={submit} style={{ color: 'var(--text)' }}>
         <Input label={t('Email')} type="email" value={email} onValue={setEmail} autoFocus autocomplete="username" />
         <Input label={t('Password')} type="password" value={pw} onValue={setPw} autocomplete="current-password" />

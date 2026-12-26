@@ -47,7 +47,7 @@ export default function Deliveries() {
           empty={<Empty icon="truck" title={t('No deliveries yet')} text={t('When stock arrives, tap “Receive stock” and scan the items. Your stock and cost prices update automatically.')}>{can('purchasing.receive') && <Btn variant="primary" icon="truck" onClick={() => navigate('/purchasing/receive')}>{t('Receive stock')}</Btn>}</Empty>}
           columns={[
             { key: 'no', label: t('Delivery@@goods'), width: '1.1fr', render: (g) => <div><b class="mono">{g.no}</b>{g.supplier_invoice_no && <div class="small mute">{t('Inv.')} {g.supplier_invoice_no}</div>}</div> },
-            { key: 'created_at', label: t('Date'), width: '1fr', render: (g) => d8(g.created_at) },
+            { key: 'created_at', label: t('Date'), width: '1fr', hideMobile: true, render: (g) => d8(g.created_at) },
             { key: 'sup', label: t('Supplier'), width: '1.6fr', sort: (g) => sups.get(g.supplier_id)?.name || '', render: (g) => <span class="ellipsis">{sups.get(g.supplier_id)?.name || <span class="mute">{t('No supplier')}</span>}</span> },
             ...(multiBranch() ? [{ key: 'b', label: t('Branch'), width: '1fr', hideMobile: true, render: (g) => branchName(g.branch_id) }] : []),
             { key: 'items', label: t('Items'), width: '.6fr', num: true, hideMobile: true, render: (g) => g.lines.length },

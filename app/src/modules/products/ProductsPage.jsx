@@ -9,6 +9,7 @@ import { MoneyInput, Seg } from '../../ui/kit.jsx';
 import { money, kes, parseMoney } from '../../lib/money.js';
 import { search as runSearch, buildIndex } from '../../lib/search.js';
 import { StartCatalog } from './StartCatalog.jsx';
+import { syncQuickKeys } from '../sell/quickkeys.js';
 import { toCsv, download, DAY } from '../../lib/util.js';
 import { on } from '../../lib/bus.js';
 import { navigate } from '../../router.js';
@@ -90,7 +91,7 @@ export default function ProductsPage({ query }) {
           <span class="spacer" />
           {can('products.price') && <Btn size="sm" icon="tag" onClick={() => bulkPrice(selected).then(() => setSel(new Set()))}>{t('Change price')}</Btn>}
           <Btn size="sm" icon="tags" onClick={() => bulkCategory(selected).then(() => setSel(new Set()))}>{t('Set category')}</Btn>
-          <Btn size="sm" icon="star" onClick={() => bulkSet(selected, (p) => ({ favourite: !selected.every((x) => x.favourite) }), 'favourite')}>{t('Favourite')}</Btn>
+          <Btn size="sm" icon="star" onClick={() => bulkSet(selected, (p) => ({ favourite: !selected.every((x) => x.favourite) }), 'favourite')}>{t('Quick key')}</Btn>
           <Btn size="sm" icon="eye-off" onClick={async () => { const on = selected.every((x) => x.active === false); await bulkSet(selected, () => ({ active: on }), on ? 'activate' : 'deactivate'); setSel(new Set()); }}>{selected.every((x) => x.active === false) ? t('Activate') : t('Deactivate')}</Btn>
           <Btn size="sm" icon="barcode" onClick={() => navigate('/products/labels?ids=' + [...sel].join(','))}>{t('Labels')}</Btn>
           <Btn size="sm" variant="ghost" icon="x" style={{ color: '#fff' }} onClick={() => setSel(new Set())} aria-label={t('Clear selection')} />
@@ -118,7 +119,9 @@ export default function ProductsPage({ query }) {
 }
 
 async function bulkSet(list, fn, what) {
-  await saveMany('products', list.map(({ _stock, ...p }) => ({ ...p, ...fn(p) })));
+  const next = list.map(({ _stock, ...p }) => ({ ...p, ...fn(p) }));
+  await saveMany('products', next);
+  if (what === 'favourite') await syncQuickKeys(next.map((p) => ({ id: p.id, on: !!p.favourite })));
   await audit('product.bulk_edit', 'products', null, { what, count: list.length });
   toast(t('{n} products updated', { n: list.length }));
 }

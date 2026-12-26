@@ -146,7 +146,7 @@ function TopBar({ onMenu, title, lic }) {
           {brs.map((b) => <button class={b.id === S.branch.value?.id ? 'on' : ''} onClick={() => switchBranch(b.id)}><Icon name="store" size={16} />{b.name}</button>)}
         </Dropdown>
       ) : <span class="tchip desk-only" style={{ cursor: 'default' }}><Icon name="store" size={16} /><span class="lab">{S.branch.value?.name}</span></span>}
-      <button class={'tchip ' + (sh ? 'ok' : '')} onClick={() => (sh ? navigate('/shifts') : openShiftDialog())} title={sh ? t('Shift open') : t('Open shift')}>
+      <button class={'tchip desk-only ' + (sh ? 'ok' : '')} onClick={() => (sh ? navigate('/shifts') : openShiftDialog())} title={sh ? t('Shift open') : t('Open shift')}>
         <Icon name="clock" size={16} /><span class="lab">{sh ? t('Shift open') + ' · ' + new Date(sh.opened_at).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' }) : t('No shift')}</span>
       </button>
       <div class="spacer" />
@@ -156,10 +156,12 @@ function TopBar({ onMenu, title, lic }) {
       )}
       <button class="btn ghost icon sm desk-only" onClick={() => openPalette()} title={t('Search everything (Ctrl+K)')} aria-label={t('Search everything')}><Icon name="search" /></button>
       <Notifications />
-      <button class="tchip" onClick={() => setLang(S.lang.value === 'en' ? 'sw' : 'en')} title={t('Language')} aria-label={t('Switch language')}><Icon name="globe" size={16} />{S.lang.value.toUpperCase()}</button>
+      <button class="tchip desk-only" onClick={() => setLang(S.lang.value === 'en' ? 'sw' : 'en')} title={t('Language')} aria-label={t('Switch language')}><Icon name="globe" size={16} />{S.lang.value.toUpperCase()}</button>
       <Dropdown trigger={({ toggle }) => <button class="btn ghost sm" style={{ padding: '0 6px' }} onClick={toggle} aria-label={t('User menu')}><Avatar name={u?.name || '?'} size={32} /></button>}>
         <div style={{ padding: '8px 10px' }}><b>{u?.name}</b><div class="small mute">{t(ROLE_LABELS[u?.role] || '')} · {S.device.value.name}</div></div>
         <hr />
+        <button class="mobile-only" onClick={() => (sh ? navigate('/shifts') : openShiftDialog())}><Icon name="clock" size={18} />{sh ? t('Shift open') + ' · ' + new Date(sh.opened_at).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' }) : t('Open shift')}</button>
+        <button class="mobile-only" onClick={() => setLang(S.lang.value === 'en' ? 'sw' : 'en')}><Icon name="globe" size={18} />{S.lang.value === 'en' ? 'Kiswahili' : 'English'}</button>
         <button onClick={() => openShortcuts()}><Icon name="keyboard" size={18} />{t('Keyboard shortcuts')}<span class="spacer" /><Kbd>F1</Kbd></button>
         <a href="#/help"><Icon name="help" size={18} />{t('Help & support')}</a>
         {can('settings.view') && <a href="#/settings"><Icon name="settings" size={18} />{t('Settings')}</a>}

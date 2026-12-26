@@ -26,7 +26,7 @@ import { requirePerm } from '../../auth/override.jsx';
 import { licenceState } from '../../auth/session.js';
 import { holdCart, openDrawer } from '../../core/sales.js';
 import { db } from '../../db/index.js';
-import { audit } from '../../db/repo.js';
+import { audit, saveMany } from '../../db/repo.js';
 import * as S from '../../state.js';
 import { t, tn } from '../../i18n/index.js';
 import { pickCustomer, editLine, editCartDiscount, recallHeld, pickVariant, askQty, pickModifiers, pickSerial, askHoldName } from './dialogs.jsx';
@@ -46,6 +46,13 @@ export function quickKeyIds(cat, st) {
   const ids = (st.quick_keys || []).filter((id) => { const p = cat.byId.get(id); return p && p.active !== false && !p.deleted; });
   if (ids.length || st.quick_keys?.length) return ids;
   return cat.products.filter((p) => p.favourite && p.active !== false && !p.parent_id).map((p) => p.id);
+}
+
+/** Quick-key pages: settings.quick_key_pages [{id, name, ids}]; a shop without pages has one page built from quick_keys. */
+export function quickKeyPages(cat, st) {
+  const ok = (id) => { const p = cat.byId.get(id); return p && p.active !== false && !p.deleted; };
+  if (Array.isArray(st.quick_key_pages) && st.quick_key_pages.length) return st.quick_key_pages.map((pg) => ({ ...pg, ids: (pg.ids || []).filter(ok) }));
+  return [{ id: 'main', name: '', ids: quickKeyIds(cat, st) }];
 }
 
 export default function SellPage() {
@@ -68,9 +75,14 @@ export default function SellPage() {
   const calc = totals.value;
 
   // quick keys (owner-arranged) open first when there are enough of them
-  const qkIds = useMemo(() => quickKeyIds(cat, st), [cat.version, st.quick_keys]);
+  const qkPages = useMemo(() => quickKeyPages(cat, st), [cat.version, st.quick_keys, st.quick_key_pages]);
+  const [qkPageI, setQkPage] = useState(0);
+  const pageI = Math.min(qkPageI, qkPages.length - 1);
+  const qkIds = qkPages[pageI].ids;
+  const qkTotal = qkPages.reduce((n, pg) => n + pg.ids.length, 0);
   const favs = useMemo(() => qkIds.map((id) => cat.byId.get(id)).filter(Boolean), [qkIds, cat.version]);
-  const curTab = tab ?? (favs.length >= 8 ? 'fav' : 'all');
+  const pageName = (pg, i) => pg.name || (qkPages.length > 1 ? t('Page {n}', { n: i + 1 }) : t('Quick keys'));
+  const curTab = tab ?? (qkTotal >= 8 ? 'fav' : 'all');
   // only show category tabs that have something to sell
   const catCount = useMemo(() => { const m = new Map(); for (const p of cat.products) if (!p.parent_id && p.active !== false) m.set(p.category_id, (m.get(p.category_id) || 0) + 1); return m; }, [cat.version]);
   const qtyPrefix = /^(\d+(?:\.\d+)?)\s*[*x×]\s*(.*)$/i.exec(q);
@@ -134,12 +146,34 @@ export default function SellPage() {
     if (v != null) setMult(n > 0 ? n : null);
     searchRef.current?.focus();
   }
-  async function saveQuickKeys(ids) {
-    await saveBusiness({ settings: { quick_keys: ids } }, 'settings.quick_keys');
+  async function savePages(pages) {
+    const clean = pages.map((pg) => ({ id: pg.id, name: pg.name || '', ids: pg.ids }));
+    const all = new Set(clean.flatMap((pg) => pg.ids));
+    await saveBusiness({ settings: { quick_key_pages: clean, quick_keys: [...all] } }, 'settings.quick_keys');
+    // keep the product's own "Quick key" switch (and the star in Products) telling the truth
+    const flip = catalog.value.products.filter((p) => !p.parent_id && !!p.favourite !== all.has(p.id));
+    if (flip.length) await saveMany('products', flip.map((p) => ({ ...p, favourite: all.has(p.id) })), { silent: false });
   }
+  const saveQuickKeys = (ids) => savePages(qkPages.map((pg, i) => (i === pageI ? { ...pg, ids } : pg)));
   async function addQuickKey() {
     const p = await pickProduct({ title: t('Add a quick key'), filter: (x) => !x.parent_id && !qkIds.includes(x.id) });
     if (p) await saveQuickKeys([...qkIds, p.id]);
+  }
+  async function addQkPage() {
+    const name = await promptText({ title: t('New quick-key page'), label: t('Page name'), placeholder: t('e.g. Drinks, Bread, Airtime'), ok: t('Add page'), required: true });
+    if (!name?.trim()) return;
+    const pages = qkPages.map((pg, i) => (i === 0 && !pg.name ? { ...pg, name: t('Main') } : pg));
+    await savePages([...pages, { id: 'pg' + Date.now().toString(36), name: name.trim(), ids: [] }]);
+    setQkPage(pages.length);
+  }
+  async function renameQkPage() {
+    const name = await promptText({ title: t('Rename page'), label: t('Page name'), value: qkPages[pageI].name || '', ok: t('Save'), required: true });
+    if (name?.trim()) await savePages(qkPages.map((pg, i) => (i === pageI ? { ...pg, name: name.trim() } : pg)));
+  }
+  async function deleteQkPage() {
+    if (qkPages.length < 2) return;
+    if (!(await confirm({ title: t('Delete page “{name}”?', { name: pageName(qkPages[pageI], pageI) }), message: t('The products stay in your catalogue; only the quick keys on this page go.'), danger: true, ok: t('Delete page') }))) return;
+    await savePages(qkPages.filter((_, i) => i !== pageI)); setQkPage(Math.max(0, pageI - 1));
   }
   const moveQuickKey = (id, d) => { const ids = qkIds.slice(); const i = ids.indexOf(id); const j = i + d; if (i < 0 || j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; saveQuickKeys(ids); };
   const removeQuickKey = (id) => saveQuickKeys(qkIds.filter((x) => x !== id));
@@ -158,6 +192,7 @@ export default function SellPage() {
     if (st.sound_on_scan) beep('error');
     toast.error(t('Barcode {code} not found', { code }), can('products.edit') ? { action: { label: t('Add product'), fn: () => navigate('/products/new?barcode=' + encodeURIComponent(code)) } } : {});
   }
+  const pageRef = useRef({}); pageRef.current = { go: (n) => { if (n < qkPages.length) { setTab('fav'); setQkPage(n); } } };
   const addRef = useRef({ handleCode, addFlow });
   addRef.current = { handleCode, addFlow };
 
@@ -229,6 +264,7 @@ export default function SellPage() {
       const k = e.key;
       const sel = selKey.value;
       if (k === 'F2') { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); }
+      else if (e.altKey && /^[1-9]$/.test(k)) { e.preventDefault(); const n = +k - 1; pageRef.current.go(n); }
       else if (k === 'F3') { e.preventDefault(); camera(); }
       else if (k === 'F4') { e.preventDefault(); pay(); }
       else if (k === 'F5' && !e.ctrlKey) { e.preventDefault(); askMult(); }
@@ -287,7 +323,7 @@ export default function SellPage() {
   const lv = levels.value;
   const cats = cat.categories.filter((k) => catCount.get(k.id));
   const tabs = [
-    ...(favs.length || can('products.edit') ? [{ id: 'fav', label: t('Quick keys'), n: favs.length }] : []),
+    ...(qkTotal || can('products.edit') ? [{ id: 'fav', label: t('Quick keys'), n: qkTotal }] : []),
     { id: 'top', label: t('Top sellers') },
     { id: 'all', label: t('All products'), n: catCount.size ? [...catCount.values()].reduce((a, b) => a + b, 0) : 0 },
     ...cats.map((k) => ({ id: k.id, label: k.name, n: catCount.get(k.id), color: k.color }))
@@ -362,11 +398,20 @@ export default function SellPage() {
             <button class={view === 'list' ? 'on' : ''} onClick={() => setView('list')} aria-pressed={view === 'list'} title={t('List')}><Icon name="list" size={16} /></button>
           </div>
         </div>
+        {curTab === 'fav' && (qkPages.length > 1 || editQk) && (
+          <div class="qk-pages" role="tablist" aria-label={t('Quick-key pages')}>
+            {qkPages.map((pg, i) => <button role="tab" aria-selected={i === pageI} class={i === pageI ? 'on' : ''} onClick={() => setQkPage(i)} title={i < 9 ? 'Alt+' + (i + 1) : undefined}>{pageName(pg, i)}<span class="n mono">{pg.ids.length}</span></button>)}
+            {editQk && <button class="add" onClick={addQkPage}><Icon name="plus" size={14} />{t('Page')}</button>}
+          </div>
+        )}
         {curTab === 'fav' && canEditQk && (
           <div class="qk-bar">
             {editQk
-              ? <><span class="grow small">{t('Arrange quick keys: use the arrows to reorder, × to remove.')}</span><Btn size="sm" icon="plus" onClick={addQuickKey}>{t('Add product')}</Btn><Btn size="sm" variant="primary" onClick={() => setEditQk(false)}>{t('Done')}</Btn></>
-              : <><span class="grow small mute">{favs.length ? tn(favs.length, '{n} quick key', '{n} quick keys') : t('No quick keys yet. Add the items you sell most so they are one tap away.')}</span><Btn size="sm" icon="edit" onClick={() => setEditQk(true)}>{t('Edit quick keys')}</Btn></>}
+              ? <><span class="grow small">{t('Arrange quick keys: use the arrows to reorder, × to remove.')}</span>
+                  {qkPages.length > 1 || qkPages[0].name ? <Btn size="sm" variant="ghost" onClick={renameQkPage}>{t('Rename page')}</Btn> : null}
+                  {qkPages.length > 1 && <Btn size="sm" variant="ghost" onClick={deleteQkPage}>{t('Delete page')}</Btn>}
+                  <Btn size="sm" icon="plus" onClick={addQuickKey}>{t('Add product')}</Btn><Btn size="sm" variant="primary" onClick={() => setEditQk(false)}>{t('Done')}</Btn></>
+              : <><span class="grow small mute">{qkTotal ? (qkPages.length > 1 ? tn(qkPages.length, '{n} page', '{n} pages') + ' · ' : '') + tn(qkTotal, '{n} quick key', '{n} quick keys') : t('No quick keys yet. Add the items you sell most so they are one tap away.')}</span><Btn size="sm" icon="edit" onClick={() => setEditQk(true)}>{t('Edit quick keys')}</Btn></>}
           </div>
         )}
         {view === 'list' && !editQk ? (

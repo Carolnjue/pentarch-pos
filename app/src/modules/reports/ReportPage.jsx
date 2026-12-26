@@ -95,7 +95,7 @@ export default function ReportPage({ params, query }) {
         <div class="card"><Empty icon={res.empty.icon} title={res.empty.title} text={res.empty.text}>{sib.length > 0 && <div class="small mute" style={{ marginTop: '6px' }}>{periodText(ctx)}</div>}</Empty></div>
       ) : (
         <div class={'rpt-body' + (busy ? ' busy' : '')}>
-          {res.sentence && <div class="rpt-sentence"><Icon name="sparkle" size={18} /><span>{res.sentence}</span><span class="rpt-period">{periodText(ctx)}{multi && !ctx.branch && !def.nobranch ? ' · ' + t('All branches') : ''}</span></div>}
+          {res.sentence && <div class="rpt-sentence"><Icon name="info" size={18} /><span>{res.sentence}</span><span class="rpt-period">{periodText(ctx)}{multi && !ctx.branch && !def.nobranch ? ' · ' + t('All branches') : ''}</span></div>}
           {res.kpis.length > 0 && <div class="rpt-kpis">{res.kpis.map((k) => <div class={'card stat' + (k.hero ? ' hero' : '')}><div class="k">{k.label}</div><div class={'v' + (k.kind === 'money' && k.value < 0 ? ' down' : k.hero && k.tone === 'up' ? ' up' : '')}>{kpiText(k)}</div>{k.sub && <div class={'d ' + (k.tone || 'mute')}>{k.sub}</div>}</div>)}</div>}
           {res.charts.length > 0 && <div class="rpt-charts">{res.charts.map((c) => <div class={'card' + (c.wide || res.charts.length === 1 ? ' wide' : '')}><div class="card-h"><h3>{c.title}</h3>{c.sub && <span class="small mute">{c.sub}</span>}</div><div class="card-b">{c.render()}</div></div>)}</div>}
           {res.tables.map((tb) => <ReportTable {...tb} key={def.id + tb.title} />)}
