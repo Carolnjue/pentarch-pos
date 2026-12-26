@@ -2,7 +2,7 @@
 // A4 print and CSV export. Results are exposed on window.__report for QA cross-checks.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { reportById, REPORTS, moveLabel, actionLabel } from './defs.jsx';
-import { cellText, kpiText, exportCsv, reportHtml, periodText, raw } from './format.js';
+import { cellText, kpiText, exportCsv, exportXlsx, reportHtml, periodText, raw } from './format.js';
 import { all as allOf } from './data.js';
 import { PageHeader, Btn, Icon, Empty, Select, SearchBox, Seg, Skeleton } from '../../ui/kit.jsx';
 import { DateRange, rangeFor } from '../../ui/daterange.jsx';
@@ -70,7 +70,8 @@ export default function ReportPage({ params, query }) {
       <PageHeader back="#/reports" title={t(def.title)} sub={t(def.desc)}
         actions={<>
           <Btn icon="print" disabled={!hasData} onClick={() => previewPrint(reportHtml(def, res, ctx), { paper: 'a4', title: t(def.title) })}>{t('Print')}</Btn>
-          <Btn icon="download" disabled={!hasData} onClick={() => { const n = exportCsv(def, res, ctx); toast(t('Saved {f}', { f: n })); }}>{t('Export CSV')}</Btn>
+          <Btn icon="download" disabled={!hasData} onClick={async () => { const n = await exportXlsx(def, res, ctx); toast(t('Saved {f}', { f: n })); }}>{t('Export Excel')}</Btn>
+          <Btn icon="download" variant="ghost" disabled={!hasData} onClick={() => { const n = exportCsv(def, res, ctx); toast(t('Saved {f}', { f: n })); }}>{t('Export CSV')}</Btn>
         </>} />
       <div class="rpt-filters">
         {def.range && <DateRange value={range} onValue={setRange} />}

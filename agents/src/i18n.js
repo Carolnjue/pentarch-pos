@@ -203,9 +203,9 @@ export const BUSINESS_TYPES = [
   ['duka', 'General shop / duka', 'Duka la jumla'], ['minimart', 'Minimart & supermarket', 'Minimart na supamaketi'],
   ['hardware', 'Hardware & building materials', 'Hardware na vifaa vya ujenzi'], ['agrovet', 'Agrovet', 'Agrovet'],
   ['pharmacy', 'Pharmacy / chemist', 'Duka la dawa'], ['boutique', 'Boutique, fashion & shoes', 'Boutique, nguo na viatu'],
-  ['electronics', 'Electronics & phone shop', 'Vifaa vya elektroniki na simu'], ['cosmetics', 'Cosmetics & beauty shop', 'Vipodozi na urembo'],
+  ['electronics', 'Electronics, phones & solar', 'Elektroniki, simu na sola'], ['cosmetics', 'Cosmetics & beauty shop', 'Vipodozi na urembo'],
   ['butchery', 'Butchery', 'Bucha'], ['bakery', 'Bakery & cake shop', 'Mkate na keki'], ['restaurant', 'Restaurant, café & hotel', 'Mgahawa, kafe na hoteli'],
-  ['bar', 'Bar & liquor store', 'Baa na duka la vileo'], ['salon', 'Salon, barber & spa', 'Saluni, kinyozi na spa'],
+  ['bar', 'Bar & liquor store', 'Baa na duka la vileo'], ['salon', 'Salon, barber & spa', 'Saluni, kinyozi na spa'], ['car_wash', 'Car wash & detailing', 'Uoshaji magari'],
   ['stationery', 'Stationery, bookshop & cyber', 'Vifaa vya ofisi, vitabu na cyber'], ['wholesale', 'Wholesale & distribution', 'Jumla na usambazaji'],
   ['autospares', 'Auto spares', 'Vipuri vya magari'], ['gas_water', 'LPG gas & water refill', 'Gesi na maji'], ['other', 'Other / services', 'Nyingine / huduma']
 ];

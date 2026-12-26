@@ -14,9 +14,9 @@ const qty = (q) => (Number.isInteger(q) ? String(q) : (+q).toFixed(3).replace(/0
 const CSS = `
 .top { display:flex; justify-content:space-between; gap:24px; align-items:flex-start; }
 .brand img { max-height:72px; max-width:210px; margin:0 0 8px; filter:none; display:block }
-.biz { font: 800 18px 'Bricolage Grotesque', Arial; }
-h1 { font: 800 30px 'Bricolage Grotesque', Arial; margin:0 0 6px; letter-spacing:-.02em; text-align:right }
-.strip { height:5px; background:linear-gradient(100deg,#EE4B3B,#F6B22C 48%,#14B1AC); margin:12px 0 16px; border-radius:3px }
+.biz { font: 700 18px 'Instrument Sans', Arial; }
+h1 { font: 700 28px 'Instrument Sans', Arial; margin:0 0 6px; letter-spacing:-.02em; text-align:right }
+.strip { height:2px; background:#0B1324; margin:12px 0 16px }
 .meta td { padding:2px 0 } .meta td:first-child { color:#555; padding-right:14px }
 .parties { display:flex; gap:14px } .box { border:1px solid #ccc; border-radius:6px; padding:10px 12px; flex:1 } .lab { color:#555; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:3px }
 .items { margin-top:16px } .items th { background:#0A1530; color:#fff; padding:8px; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em }

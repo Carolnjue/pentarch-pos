@@ -16,7 +16,10 @@ import { on } from '../../lib/bus.js';
 import { beep } from '../../lib/sound.js';
 import { cls, prettyPhone } from '../../lib/util.js';
 import { Icon, Btn, Kbd, Badge, Avatar } from '../../ui/kit.jsx';
-import { toast, confirm, hasModal, Dropdown, promptText } from '../../ui/overlay.jsx';
+import { toast, confirm, hasModal, modals, Dropdown, promptText } from '../../ui/overlay.jsx';
+import { openCameraScanner } from '../../ui/camera.jsx';
+import { pickProduct } from '../products/picker.jsx';
+import { saveBusiness } from '../../auth/session.js';
 import { navigate } from '../../router.js';
 import { can } from '../../auth/permissions.js';
 import { requirePerm } from '../../auth/override.jsx';
@@ -34,6 +37,16 @@ import { startTour, SELL_TOUR } from '../../ui/tour.jsx';
 import { sellExtensions } from '../index.js';
 
 const GRID_LIMIT = 240;
+const VIEW_KEY = 'ppos.sell.view';
+const MULT_RE = /^(\d{1,4}(?:\.\d{1,3})?)\s*[*x×]$/i;
+const finePointer = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: fine)').matches && window.innerWidth > 720;
+
+/** Quick keys = the owner's own ordered list (settings.quick_keys); falls back to products marked favourite. */
+export function quickKeyIds(cat, st) {
+  const ids = (st.quick_keys || []).filter((id) => { const p = cat.byId.get(id); return p && p.active !== false && !p.deleted; });
+  if (ids.length || st.quick_keys?.length) return ids;
+  return cat.products.filter((p) => p.favourite && p.active !== false && !p.parent_id).map((p) => p.id);
+}
 
 export default function SellPage() {
   initCart();
@@ -43,15 +56,21 @@ export default function SellPage() {
   const [flash, setFlash] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [heldN, setHeldN] = useState(0);
+  const [mult, setMult] = useState(null);
+  const [view, setViewState] = useState(() => localStorage.getItem(VIEW_KEY) || 'tiles');
+  const [editQk, setEditQk] = useState(false);
+  const setView = (v) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch {} };
   const searchRef = useRef();
+  const multRef = useRef(null); multRef.current = mult;
   const cat = catalog.value;
   const st = S.settings.value;
   const c = cart.value;
   const calc = totals.value;
 
-  // default tab: favourites if any
-  const favs = useMemo(() => cat.products.filter((p) => p.favourite && p.active !== false && !p.parent_id), [cat.version]);
-  const curTab = tab ?? (favs.length >= 12 ? 'fav' : 'all');
+  // quick keys (owner-arranged) open first when there are enough of them
+  const qkIds = useMemo(() => quickKeyIds(cat, st), [cat.version, st.quick_keys]);
+  const favs = useMemo(() => qkIds.map((id) => cat.byId.get(id)).filter(Boolean), [qkIds, cat.version]);
+  const curTab = tab ?? (favs.length >= 8 ? 'fav' : 'all');
   // only show category tabs that have something to sell
   const catCount = useMemo(() => { const m = new Map(); for (const p of cat.products) if (!p.parent_id && p.active !== false) m.set(p.category_id, (m.get(p.category_id) || 0) + 1); return m; }, [cat.version]);
   const qtyPrefix = /^(\d+(?:\.\d+)?)\s*[*x×]\s*(.*)$/i.exec(q);
@@ -66,7 +85,7 @@ export default function SellPage() {
     if (curTab === 'fav') list = favs;
     else if (curTab === 'top') list = cat.products.filter((p) => !p.parent_id && p.active !== false).sort((a, b) => popularity(b.id) - popularity(a.id)).slice(0, 40);
     else list = cat.products.filter((p) => !p.parent_id && p.active !== false && (curTab === 'all' || p.category_id === curTab));
-    if (curTab !== 'top') list = list.slice().sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || a.name.localeCompare(b.name));
+    if (curTab !== 'top' && curTab !== 'fav') list = list.slice().sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || a.name.localeCompare(b.name));
     return list;
   }, [curTab, cat.version, favs]);
 
@@ -75,9 +94,11 @@ export default function SellPage() {
     if (!p) return;
     if (p.active === false) return toast.error(t('{name} is inactive', { name: p.name }));
     if (p.has_variants) { const v = await pickVariant(p); if (!v) return; p = v; }
-    let qty = opts.qty ?? (qtyPrefix ? parseFloat(qtyPrefix[1]) : 1);
+    const m = multRef.current;
+    let qty = opts.qty ?? (m ? m : qtyPrefix ? parseFloat(qtyPrefix[1]) : 1);
+    if (m && opts.uom == null && opts.qty == null) { /* multiplier also skips the weight pad: 2.5* then tap = 2.5 kg */ }
     const weighed = p.type === 'weight' || ['kg', 'g', 'l', 'ml', 'm'].includes(p.unit);
-    if (weighed && opts.qty == null && !qtyPrefix && !opts.uom) { const w = await askQty(p); if (!w) return; qty = w; }
+    if (weighed && opts.qty == null && !qtyPrefix && !m && !opts.uom) { const w = await askQty(p); if (!w) return; qty = w; }
     let price = opts.price;
     if (price == null && p.allow_price_edit && !p.price) { const pr = await askQty(p, { title: t('Price for {name}', { name: p.name }), price: true }); if (!pr) return; price = pr; }
     let modifiers = [], note = '';
@@ -99,15 +120,36 @@ export default function SellPage() {
     for (const x of sellExtensions()) x.afterAdd?.(key, p);
     if (st.sound_on_scan) beep('scan');
     setFlash(p.id + ':' + Date.now());
-    setQ('');
+    setQ(''); setMult(null);
+    if (finePointer()) setTimeout(() => searchRef.current?.focus(), 0);
   }
+  async function camera() {
+    if (hasModal()) return;
+    await openCameraScanner({ continuous: true, onCode: (code) => addRef.current.handleCode(code) });
+    if (finePointer()) searchRef.current?.focus();
+  }
+  async function askMult() {
+    const v = await promptText({ title: t('Quantity for the next item'), label: t('Quantity'), type: 'number', value: mult ? String(mult) : '', ok: t('Set'), hint: t('Then scan or tap the product. Shortcut: type 3* in the search box.') });
+    const n = parseFloat(v);
+    if (v != null) setMult(n > 0 ? n : null);
+    searchRef.current?.focus();
+  }
+  async function saveQuickKeys(ids) {
+    await saveBusiness({ settings: { quick_keys: ids } }, 'settings.quick_keys');
+  }
+  async function addQuickKey() {
+    const p = await pickProduct({ title: t('Add a quick key'), filter: (x) => !x.parent_id && !qkIds.includes(x.id) });
+    if (p) await saveQuickKeys([...qkIds, p.id]);
+  }
+  const moveQuickKey = (id, d) => { const ids = qkIds.slice(); const i = ids.indexOf(id); const j = i + d; if (i < 0 || j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; saveQuickKeys(ids); };
+  const removeQuickKey = (id) => saveQuickKeys(qkIds.filter((x) => x !== id));
   async function handleCode(raw) {
     const code = String(raw).trim();
     if (!code) return;
     const rq = parseReceiptQr(code);
     if (rq) { const s = await db().sales.where('no').equals(rq).first(); if (s) return navigate('/sales/' + s.id); }
     const hit = catalog.value.byCode.get(code) || catalog.value.byCode.get(code.toUpperCase());
-    if (hit) return addFlow(hit.product, { uom: hit.uom || null, qty: hit.uom ? 1 : undefined });
+    if (hit) return addFlow(hit.product, { uom: hit.uom || null, qty: hit.uom ? (multRef.current || 1) : undefined });
     const sc = parseScaleBarcode(code, st);
     if (sc) {
       const p = catalog.value.byPlu.get(sc.plu);
@@ -174,6 +216,8 @@ export default function SellPage() {
           const known = (x) => catalog.value.byCode.has(x) || catalog.value.byCode.has(x.toUpperCase());
           code = [v, v.slice(-13), v.slice(-12), v.slice(-8)].find(known) || code;
         }
+        const pre = /^(\d{1,4}(?:\.\d{1,3})?)\s*[*x×]/i.exec(v);
+        if (pre && !multRef.current) { multRef.current = parseFloat(pre[1]); }
         box.value = ''; setQ('');
       }
       addRef.current.handleCode(code);
@@ -185,7 +229,10 @@ export default function SellPage() {
       const k = e.key;
       const sel = selKey.value;
       if (k === 'F2') { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); }
+      else if (k === 'F3') { e.preventDefault(); camera(); }
       else if (k === 'F4') { e.preventDefault(); pay(); }
+      else if (k === 'F5' && !e.ctrlKey) { e.preventDefault(); askMult(); }
+      else if (k === 'F12') { e.preventDefault(); navigate('/sales'); }
       else if (k === 'F6') { e.preventDefault(); cart.value.lines.length && editCartDiscount(); }
       else if (k === 'F7') { e.preventDefault(); recallHeld(); }
       else if (k === 'F8') { e.preventDefault(); hold(); }
@@ -203,19 +250,31 @@ export default function SellPage() {
         const i = ls.findIndex((x) => x.key === sel);
         selKey.value = ls[Math.max(0, Math.min(ls.length - 1, (i < 0 ? ls.length : i) + (k === 'ArrowUp' ? -1 : 1)))].key;
       }
-      else if (k === 'Enter' && e.target === searchRef.current && !searchRef.current.value && cart.value.lines.length) { e.preventDefault(); pay(); }
+      else if (k === 'Enter' && !e._ppScan && e.target === searchRef.current && !searchRef.current.value && cart.value.lines.length) { e.preventDefault(); pay(); }
 
     };
     window.addEventListener('keydown', h);
     setTimeout(() => { if (window.innerWidth > 720) searchRef.current?.focus(); }, 60);
+    // Always-focused search on keyboard tills: whenever focus would fall to the page (a tile, a cart line, a closed dialog),
+    // bring it back to the search box so the next keystroke or wedge scan lands there. Touch devices are left alone (no pop-up keyboard).
+    const refocus = () => {
+      if (!finePointer() || hasModal() || S.phase.value !== 'app') return;
+      const a = document.activeElement;
+      if (a && a !== document.body && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.closest?.('.menu, .modal, .overlay, [role=dialog]'))) return;
+      searchRef.current?.focus();
+    };
+    const onFocusOut = () => setTimeout(refocus, 0);
+    document.addEventListener('focusout', onFocusOut);
+    const offModals = modals.subscribe((m) => { if (!m.length) setTimeout(refocus, 30); });
     const tourT = setTimeout(() => startTour('sell', SELL_TOUR), 700);
-    return () => { clearTimeout(tourT); offScan(); offAdd(); window.removeEventListener('keydown', h); };
+    return () => { clearTimeout(tourT); offScan(); offAdd(); window.removeEventListener('keydown', h); document.removeEventListener('focusout', onFocusOut); offModals(); };
   }, []);
 
   const onSearchKey = (e) => {
     if (e.key === 'ArrowDown' && results.length) { e.preventDefault(); setHi((v) => Math.min(results.length - 1, v + 1)); }
     else if (e.key === 'ArrowUp' && results.length) { e.preventDefault(); setHi((v) => Math.max(0, v - 1)); }
-    else if (e.key === 'Escape') { if (q) { e.preventDefault(); e.stopPropagation(); setQ(''); } }
+    else if (e.key === 'Escape') { if (q) { e.preventDefault(); e.stopPropagation(); setQ(''); } else if (mult) { e.preventDefault(); setMult(null); } }
+    else if (e.key === 'Backspace' && !q && mult) { e.preventDefault(); setMult(null); }
     else if (e.key === 'Enter' && e._ppScan) { e.preventDefault(); }
     else if (e.key === 'Enter' && q.trim()) {
       e.preventDefault();
@@ -226,73 +285,152 @@ export default function SellPage() {
   };
 
   const lv = levels.value;
+  const cats = cat.categories.filter((k) => catCount.get(k.id));
+  const tabs = [
+    ...(favs.length || can('products.edit') ? [{ id: 'fav', label: t('Quick keys'), n: favs.length }] : []),
+    { id: 'top', label: t('Top sellers') },
+    { id: 'all', label: t('All products'), n: catCount.size ? [...catCount.values()].reduce((a, b) => a + b, 0) : 0 },
+    ...cats.map((k) => ({ id: k.id, label: k.name, n: catCount.get(k.id), color: k.color }))
+  ];
+  const curLabel = tabs.find((x) => x.id === curTab)?.label || t('All products');
+  const canEditQk = can('products.edit');
+  const stockLabel = (p, stq) => {
+    if (!p.track_stock || p.has_variants) return null;
+    const lowAt = p.reorder_level || 0;
+    if (stq <= 0) return <span class="st out">{t('Out of stock')}</span>;
+    if (stq <= lowAt) return <span class="st low">{t('{n} left', { n: Math.round(stq * 100) / 100 })}</span>;
+    return null;
+  };
   const custBtn = (
     <button class={'cust-btn' + (c.customer ? ' has' : '')} onClick={chooseCustomer} aria-label={t('Customer')}>
-      <Icon name={c.customer ? 'user' : 'user-plus'} size={20} />
-      <span class="grow ellipsis">{c.customer ? c.customer.name : t('Add customer')}<small>{c.customer ? prettyPhone(c.customer.phone) + (c.customer.loyalty_points ? ' · ★ ' + c.customer.loyalty_points : '') : t('Walk-in customer')}</small></span>
+      <Icon name={c.customer ? 'user' : 'user-plus'} size={18} />
+      <span class="grow ellipsis">{c.customer ? c.customer.name : t('Add customer')}<small>{c.customer ? prettyPhone(c.customer.phone) + (c.customer.loyalty_points ? ' · ' + t('{n} points', { n: c.customer.loyalty_points }) : '') : t('Walk-in customer')}</small></span>
       {c.customer ? <span role="button" tabIndex={0} class="btn ghost icon xs" aria-label={t('Remove customer')} onClick={(e) => { e.stopPropagation(); setCustomer(null); }}><Icon name="x" size={14} /></span> : <Kbd>F9</Kbd>}
     </button>
   );
+  const FKEYS = [
+    ['F2', t('Search'), () => searchRef.current?.focus()], ['F3', t('Camera'), camera], ['F5', t('Quantity'), askMult],
+    ['F4', t('Pay'), () => pay()], ['F6', t('Discount'), () => c.lines.length && editCartDiscount()], ['F7', t('Recall'), recallHeld],
+    ['F8', t('Hold'), hold], ['F9', t('Customer'), chooseCustomer], ...(can('sell.drawer') ? [['F10', t('Drawer'), drawer]] : []), ['F12', t('Returns'), () => navigate('/sales')], ['F1', t('Help'), () => import('../../shell/Shortcuts.jsx').then((m) => m.openShortcuts())]
+  ];
   return (
-    <div class={cls('sell', cartOpen && 'cart-open')}>
+    <div class={cls('sell', cartOpen && 'cart-open', 'view-' + view)}>
+      <nav class="rail" aria-label={t('Categories')}>
+        {tabs.map((x) => (
+          <button class={'rail-a' + (curTab === x.id ? ' on' : '')} onClick={() => { setTab(x.id); setEditQk(false); }} aria-current={curTab === x.id ? 'true' : undefined}>
+            {x.color ? <i class="sw" style={{ background: x.color }} /> : <Icon name={x.id === 'fav' ? 'grid' : x.id === 'top' ? 'zap' : 'layers'} size={15} />}
+            <span class="grow ellipsis">{x.label}</span>{x.n ? <span class="n">{x.n}</span> : null}
+          </button>
+        ))}
+      </nav>
       <section class="left" aria-label={t('Products')}>
-        <div class="search">
-          <Icon name="search" size={22} />
-          <input ref={searchRef} class="input" type="search" value={q} onInput={(e) => setQ(e.target.value)} onKeyDown={onSearchKey} autocomplete="off" spellcheck={false}
-            placeholder={t('Scan a barcode or type a product name…')} aria-label={t('Search products')} aria-autocomplete="list" />
-          <div class="suf">{q && <button class="btn ghost icon xs" onClick={() => setQ('')} aria-label={t('Clear search')}><Icon name="x" size={16} /></button>}<span class="desk-only row gap-s"><Icon name="scan" size={18} style={{ color: 'var(--mute)' }} /><Kbd>F2</Kbd></span></div>
-          {q.trim() && (
-            <div class="results-pop" role="listbox">
-              {qtyPrefix && <div class="small mute" style={{ padding: '6px 12px' }}>{t('Quantity')}: <b class="mono">{qtyPrefix[1]}</b></div>}
-              {results.map((p, i) => {
-                const stq = lv.get(p.id) || 0;
-                return (
-                  <div class={'res' + (i === hi ? ' on' : '')} role="option" aria-selected={i === hi} onMouseEnter={() => setHi(i)} onMouseDown={(e) => { e.preventDefault(); addFlow(p); }}>
-                    <div class="ellipsis"><div class="nm ellipsis">{p.name}</div><div class="sub">{[p.sku, p.barcode, cat.catById.get(p.category_id)?.name].filter(Boolean).join(' · ')}</div></div>
-                    {p.track_stock ? <Badge tone={stq <= (p.reorder_level || 0) ? 'bad' : ''}>{t('{n} left', { n: Math.round(stq * 100) / 100 })}</Badge> : <span />}
-                    <span class="pr">{kes(p.price)}</span>
-                  </div>
-                );
-              })}
-              {!results.length && <div class="empty" style={{ padding: '20px' }}><b>{t('No product matches “{q}”', { q: query })}</b>{can('products.edit') && <Btn size="sm" icon="plus" onClick={() => navigate('/products/new?name=' + encodeURIComponent(query))}>{t('Add new product')}</Btn>}</div>}
+        <div class="sell-bar">
+          <div class={'search' + (mult ? ' has-mult' : '')}>
+            <Icon name="search" size={20} />
+            {mult && <button class="mult" onClick={() => setMult(null)} title={t('Clear quantity')} aria-label={t('Quantity {n}, clear', { n: mult })}><span class="mono">{mult}</span> ×</button>}
+            <input ref={searchRef} class="input" type="search" value={q} onInput={(e) => { const v = e.target.value; const mm = MULT_RE.exec(v.trim()); if (mm) { setMult(parseFloat(mm[1])); setQ(''); e.target.value = ''; } else setQ(v); }} onKeyDown={onSearchKey} autocomplete="off" spellcheck={false}
+              placeholder={t('Scan or search products')} aria-label={t('Search products')} aria-autocomplete="list" data-scan="keep" />
+            <div class="suf">
+              {q && <button class="btn ghost icon xs" onClick={() => setQ('')} aria-label={t('Clear search')}><Icon name="x" size={16} /></button>}
+              <button class="btn ghost icon sm" onClick={camera} title={t('Scan with camera (F3)')} aria-label={t('Scan with camera')}><Icon name="camera" size={19} /></button>
+              <Kbd class="desk-only">F2</Kbd>
             </div>
-          )}
+            {q.trim() && (
+              <div class="results-pop" role="listbox">
+                {(qtyPrefix || mult) && <div class="small mute" style={{ padding: '6px 12px' }}>{t('Quantity')}: <b class="mono">{mult || qtyPrefix[1]}</b></div>}
+                {results.map((p, i) => {
+                  const stq = lv.get(p.id) || 0;
+                  return (
+                    <div class={'res' + (i === hi ? ' on' : '')} role="option" aria-selected={i === hi} onMouseEnter={() => setHi(i)} onMouseDown={(e) => { e.preventDefault(); addFlow(p); }}>
+                      <div class="ellipsis"><div class="nm ellipsis">{p.name}</div><div class="sub mono">{[p.sku, p.barcode].filter(Boolean).join(' · ')}{cat.catById.get(p.category_id) ? <span class="cat"> · {cat.catById.get(p.category_id).name}</span> : null}</div></div>
+                      {p.track_stock ? <span class={'stk mono' + (stq <= (p.reorder_level || 0) ? ' low' : '')}>{Math.round(stq * 100) / 100} {p.unit && p.unit !== 'pc' ? p.unit : ''}</span> : <span />}
+                      <span class="pr">{kes(p.price)}</span>
+                    </div>
+                  );
+                })}
+                {!results.length && <div class="empty" style={{ padding: '20px' }}><b>{t('No product matches “{q}”', { q: query })}</b>{can('products.edit') && <Btn size="sm" icon="plus" onClick={() => navigate('/products/new?name=' + encodeURIComponent(query))}>{t('Add new product')}</Btn>}</div>}
+              </div>
+            )}
+          </div>
+          <Dropdown align="left" width="260px" trigger={({ toggle }) => <button class="btn cat-pick" onClick={toggle} aria-label={t('Choose category')}><Icon name="layers" size={17} /><span class="ellipsis">{curLabel}</span><Icon name="chevron-down" size={15} /></button>}>
+            <div style={{ maxHeight: '60vh', overflow: 'auto' }}>
+              {tabs.map((x) => <button class={curTab === x.id ? 'on' : ''} onClick={() => { setTab(x.id); setEditQk(false); }}>{x.color ? <i class="sw-dot" style={{ background: x.color }} /> : <Icon name={x.id === 'fav' ? 'grid' : x.id === 'top' ? 'zap' : 'layers'} size={15} />}<span class="grow">{x.label}</span>{x.n ? <span class="mute small mono">{x.n}</span> : null}</button>)}
+            </div>
+          </Dropdown>
+          <div class="seg view-seg" role="group" aria-label={t('Product view')}>
+            <button class={view === 'tiles' ? 'on' : ''} onClick={() => setView('tiles')} aria-pressed={view === 'tiles'} title={t('Tiles')}><Icon name="grid" size={16} /></button>
+            <button class={view === 'list' ? 'on' : ''} onClick={() => setView('list')} aria-pressed={view === 'list'} title={t('List')}><Icon name="list" size={16} /></button>
+          </div>
         </div>
-        <div class="cat-tabs" role="tablist" aria-label={t('Categories')}>
-          {favs.length > 0 && <button class={'chip' + (curTab === 'fav' ? ' on' : '')} onClick={() => setTab('fav')}><Icon name="star" size={15} />{t('Favourites')}</button>}
-          <button class={'chip' + (curTab === 'top' ? ' on' : '')} onClick={() => setTab('top')}><Icon name="zap" size={15} />{t('Top sellers')}</button>
-          <button class={'chip' + (curTab === 'all' ? ' on' : '')} onClick={() => setTab('all')}>{t('All')}</button>
-          {cat.categories.filter((k) => catCount.get(k.id)).map((k) => <button class={'chip' + (curTab === k.id ? ' on' : '')} onClick={() => setTab(k.id)}><span class="sw" style={{ background: k.color }} />{k.name}</button>)}
-        </div>
-        <div class="tiles" role="list">
-          {grid.slice(0, GRID_LIMIT).map((p) => {
-            const k = cat.catById.get(p.category_id);
-            const stq = lv.get(p.id) || 0;
-            const fl = flash?.startsWith(p.id + ':') || (p.has_variants && flash && cat.byId.get(flash.split(':')[0])?.parent_id === p.id);
-            return (
-              <button class={cls('tile', fl && 'flash', p.image && 'has-im')} key={p.id + (fl ? flash : '')} style={{ '--c': k?.color || 'var(--navy)' }} onClick={() => addFlow(p)} role="listitem">
-                {p.image ? <img class="im" src={p.image} alt="" /> : <span class="ci" style={{ color: k?.color }}><Icon name={p.has_variants ? 'layers' : k?.icon || 'box'} size={18} /></span>}
-                <span class="nm">{p.name}</span>
-                {p.has_variants && <span class="tag">{t('Sizes / colours')}</span>}
-                {p.type === 'service' && <span class="tag">{p.service_duration_min ? p.service_duration_min + ' min' : t('Service')}</span>}
-                <span class="pr">{kes(p.price)}{p.unit !== 'pc' && p.unit ? <span class="mute" style={{ fontSize: '12px' }}>/{p.unit}</span> : ''}</span>
-                {p.track_stock && !p.has_variants && <span class={'st' + (stq <= (p.reorder_level || 0) ? ' low' : '')}>{t('{n} left', { n: Math.round(stq * 100) / 100 })}</span>}
-              </button>
-            );
-          })}
-          {grid.length > GRID_LIMIT && <div class="empty" style={{ gridColumn: '1/-1' }}>{t('Showing {a} of {b}. Search to find the rest.', { a: GRID_LIMIT, b: grid.length })}</div>}
-          {!grid.length && (cat.products.length
-            ? <div class="empty" style={{ gridColumn: '1/-1' }}><Icon name="box" size={32} /><b>{t('No products here yet')}</b>{can('products.edit') && <a class="btn sm" href="#/products/new">{t('Add product')}</a>}</div>
-            : <div style={{ gridColumn: '1/-1' }}><StartCatalog /></div>)}
-        </div>
+        {curTab === 'fav' && canEditQk && (
+          <div class="qk-bar">
+            {editQk
+              ? <><span class="grow small">{t('Arrange quick keys: use the arrows to reorder, × to remove.')}</span><Btn size="sm" icon="plus" onClick={addQuickKey}>{t('Add product')}</Btn><Btn size="sm" variant="primary" onClick={() => setEditQk(false)}>{t('Done')}</Btn></>
+              : <><span class="grow small mute">{favs.length ? tn(favs.length, '{n} quick key', '{n} quick keys') : t('No quick keys yet. Add the items you sell most so they are one tap away.')}</span><Btn size="sm" icon="edit" onClick={() => setEditQk(true)}>{t('Edit quick keys')}</Btn></>}
+          </div>
+        )}
+        {view === 'list' && !editQk ? (
+          <div class="plist" role="list">
+            <div class="plist-h" aria-hidden="true"><span>{t('Product')}</span><span class="num">{t('Stock')}</span><span class="num">{t('Price')}</span></div>
+            {grid.slice(0, GRID_LIMIT).map((p) => {
+              const stq = lv.get(p.id) || 0;
+              const fl = flash?.startsWith(p.id + ':');
+              return (
+                <button class={cls('prow', fl && 'flash')} key={p.id + (fl ? flash : '')} onClick={() => addFlow(p)} role="listitem">
+                  <span class="ellipsis"><span class="nm">{p.name}</span><span class="sub mono">{[p.sku, p.barcode].filter(Boolean).join(' · ') || cat.catById.get(p.category_id)?.name}</span></span>
+                  <span class={'num mono stk' + (p.track_stock && stq <= (p.reorder_level || 0) ? ' low' : '')}>{p.track_stock && !p.has_variants ? Math.round(stq * 100) / 100 : '—'}</span>
+                  <span class="num mono pr">{kes(p.price)}{p.unit && p.unit !== 'pc' ? <small>/{p.unit}</small> : ''}</span>
+                </button>
+              );
+            })}
+            {grid.length > GRID_LIMIT && <div class="empty">{t('Showing {a} of {b}. Search to find the rest.', { a: GRID_LIMIT, b: grid.length })}</div>}
+            {!grid.length && <div class="empty"><b>{t('No products here yet')}</b></div>}
+          </div>
+        ) : (
+          <div class={'tiles' + (editQk ? ' editing' : '')} role="list">
+            {grid.slice(0, GRID_LIMIT).map((p, idx) => {
+              const k = cat.catById.get(p.category_id);
+              const stq = lv.get(p.id) || 0;
+              const fl = flash?.startsWith(p.id + ':') || (p.has_variants && flash && cat.byId.get(flash.split(':')[0])?.parent_id === p.id);
+              const sub = p.has_variants ? t('Choose size / colour') : p.type === 'service' ? (p.service_duration_min ? t('{n} min', { n: p.service_duration_min }) : t('Service')) : (p.type === 'weight' || ['kg', 'g', 'l', 'ml', 'm'].includes(p.unit)) ? t('Sold by {u}', { u: p.unit }) : null;
+              if (editQk) return (
+                <div class="tile qk-edit" role="listitem" style={{ '--c': k?.color || 'var(--line-strong)' }}>
+                  <span class="nm">{p.name}</span>
+                  <span class="pr">{kes(p.price)}</span>
+                  <span class="qk-ops">
+                    <button class="btn xs icon" onClick={() => moveQuickKey(p.id, -1)} disabled={idx === 0} aria-label={t('Move earlier')}><Icon name="chevron-left" size={14} /></button>
+                    <button class="btn xs icon" onClick={() => moveQuickKey(p.id, 1)} disabled={idx === grid.length - 1} aria-label={t('Move later')}><Icon name="chevron-right" size={14} /></button>
+                    <button class="btn xs icon danger" onClick={() => removeQuickKey(p.id)} aria-label={t('Remove {name}', { name: p.name })}><Icon name="x" size={14} /></button>
+                  </span>
+                </div>
+              );
+              return (
+                <button class={cls('tile', fl && 'flash', p.image && 'has-im')} key={p.id + (fl ? flash : '')} style={{ '--c': k?.color || 'var(--line-strong)' }} onClick={() => addFlow(p)} role="listitem">
+                  {p.image && <img class="im" src={p.image} alt="" />}
+                  <span class="nm">{p.name}</span>
+                  {sub && <span class="tag">{sub}</span>}
+                  <span class="ft">
+                    <span class="pr">{kes(p.price)}</span>
+                    {stockLabel(p, stq)}
+                  </span>
+                </button>
+              );
+            })}
+            {editQk && <button class="tile add-tile" onClick={addQuickKey}><Icon name="plus" size={20} /><span>{t('Add product')}</span></button>}
+            {grid.length > GRID_LIMIT && <div class="empty" style={{ gridColumn: '1/-1' }}>{t('Showing {a} of {b}. Search to find the rest.', { a: GRID_LIMIT, b: grid.length })}</div>}
+            {!grid.length && !editQk && (cat.products.length
+              ? <div class="empty" style={{ gridColumn: '1/-1' }}><b>{curTab === 'fav' ? t('No quick keys yet') : t('No products here yet')}</b>{curTab === 'fav' && canEditQk ? <Btn size="sm" icon="plus" onClick={() => { setEditQk(true); addQuickKey(); }}>{t('Add a quick key')}</Btn> : can('products.edit') && <a class="btn sm" href="#/products/new">{t('Add product')}</a>}</div>
+              : <div style={{ gridColumn: '1/-1' }}><StartCatalog /></div>)}
+          </div>
+        )}
       </section>
 
       <aside class="cart" aria-label={t('Cart')}>
         <div class="cart-top">
           <button class="btn ghost icon mobile-only" onClick={() => setCartOpen(false)} aria-label={t('Back to products')}><Icon name="arrow-left" /></button>
           {custBtn}
-          <Dropdown trigger={({ toggle }) => <button class="btn" style={{ padding: '0 12px' }} onClick={toggle} aria-label={t('More actions')}><Icon name="more" /><span class="desk-only">{t('More')}</span></button>} width="270px">
-            <a href="#/sales"><Icon name="undo" size={18} />{t('Return items / find a receipt')}</a>
+          <Dropdown trigger={({ toggle }) => <button class="btn icon" onClick={toggle} aria-label={t('More actions')} title={t('More actions')}><Icon name="more" /></button>} width="270px">
+            <a href="#/sales"><Icon name="undo" size={18} />{t('Return items / find a receipt')}<span class="spacer" /><Kbd>F12</Kbd></a>
             {S.modulesOn.value.wholesale && <button onClick={() => setWholesale(!c.wholesale)}><Icon name="truck" size={18} />{c.wholesale ? t('Switch to retail prices') : t('Use wholesale prices')}</button>}
             <button onClick={async () => { const n = await promptText({ title: t('Receipt note'), label: t('Shown on the receipt'), value: c.note, multiline: true }); if (n != null) setNote(n); }}><Icon name="note" size={18} />{c.note ? t('Edit receipt note') : t('Add receipt note')}</button>
             {can('sell.drawer') && <button onClick={drawer}><Icon name="drawer" size={18} />{t('Open cash drawer')}<span class="spacer" /><Kbd>F10</Kbd></button>}
@@ -302,7 +440,7 @@ export default function SellPage() {
         </div>
         {sellExtensions().map((x) => x.CartBar && <x.CartBar />)}
         {(c.wholesale || c.heldName || c.note) && (
-          <div class="row wrap gap-s" style={{ padding: '8px 14px 0' }}>
+          <div class="row wrap gap-s cart-flags">
             {c.wholesale && <Badge tone="navy"><Icon name="truck" size={12} />{t('Wholesale prices')}</Badge>}
             {c.heldName && <Badge tone="warn"><Icon name="pause" size={12} />{c.heldName}</Badge>}
             {c.note && <Badge><Icon name="note" size={12} />{t('Note')}</Badge>}
@@ -311,63 +449,69 @@ export default function SellPage() {
         <div class="lines" role="list">
           {!c.lines.length ? (
             <div class="cart-empty">
-              <div class="scanart"><Icon name="barcode" size={44} /></div>
-              <h3 style={{ color: 'var(--text)' }}>{t('Ready to sell')}</h3>
-              <p style={{ margin: 0 }}>{t('Scan a barcode, search, or tap a product.')}</p>
-              <div class="col gap-s" style={{ marginTop: '10px', width: '100%', maxWidth: '260px' }}>
-                {heldN > 0 && <Btn icon="play" onClick={recallHeld}>{t('{n} held sales', { n: heldN })}</Btn>}
-                <a class="btn" href="#/sales"><Icon name="undo" />{t('Return items / find a receipt')}</a>
+              <Icon name="barcode" size={34} />
+              <h3>{t('Ready to sell')}</h3>
+              <p>{t('Scan a barcode, search, or tap a product.')}</p>
+              <div class="row wrap gap-s" style={{ justifyContent: 'center' }}>
+                {heldN > 0 && <Btn size="sm" icon="play" onClick={recallHeld}>{t('{n} held sales', { n: heldN })}</Btn>}
+                <a class="btn sm ghost" href="#/sales"><Icon name="undo" size={16} />{t('Return items / find a receipt')}</a>
               </div>
             </div>
-          ) : calc.lines.map((l) => <CartLine l={l} sel={selKey.value === l.key} />)}
+          ) : calc.lines.map((l, i) => <CartLine l={l} n={i + 1} sel={selKey.value === l.key} />)}
         </div>
         <div class="totals">
           {(calc.discount > 0 || calc.tax_total > 0 || calc.rounding !== 0 || calc.service_charge > 0) && (
             <>
               <div class="tr"><span>{t('Subtotal')}</span><span class="mono">{kes(calc.subtotal)}</span></div>
-              {calc.discount > 0 && <div class="tr"><button class="btn ghost xs" style={{ padding: 0, minHeight: 0, color: 'var(--coral-d)' }} onClick={editCartDiscount}>{t('Discount')}</button><span class="mono down">-{kes(calc.discount)}</span></div>}
+              {calc.discount > 0 && <div class="tr"><button class="linkish" onClick={editCartDiscount}>{t('Discount')}</button><span class="mono down">-{kes(calc.discount)}</span></div>}
               {calc.service_charge > 0 && <div class="tr"><span>{t('Service charge')}</span><span class="mono">{kes(calc.service_charge)}</span></div>}
               {calc.tax_total > 0 && <div class="tr"><span>{t('VAT included')}</span><span class="mono">{kes(calc.tax_total)}</span></div>}
               {calc.rounding !== 0 && <div class="tr"><span>{t('Rounding')}</span><span class="mono">{kes(calc.rounding)}</span></div>}
             </>
           )}
-          <div class="grand"><span class="l">{t('Total')} <span class="mute small" style={{ fontFamily: 'var(--f-body)', fontWeight: 500 }}>· {tn(Math.round(calc.items * 100) / 100, '{n} item', '{n} items')}</span></span><span class="v" key={calc.total}>{money(calc.total)}</span></div>
+          <div class="grand"><span class="l">{t('Total')}<small>{tn(Math.round(calc.items * 100) / 100, '{n} item', '{n} items')}</small></span><span class="v" key={calc.total}>{money(calc.total)}</span></div>
         </div>
         <div class="cart-actions">
-          <Btn onClick={hold} title="F8"><Icon name="pause" /><span class="lab">{t('Hold sale')}</span></Btn>
-          <Btn onClick={recallHeld} title="F7" style={{ position: 'relative' }}><Icon name="play" /><span class="lab">{t('Held sales')}</span>{heldN > 0 && <span class="badge warn" style={{ position: 'absolute', top: '4px', right: '4px', height: '18px', padding: '0 6px' }}>{heldN}</span>}</Btn>
-          <Btn onClick={() => c.lines.length && editCartDiscount()} title="F6" disabled={!c.lines.length}><Icon name="percent" /><span class="lab">{t('Discount')}</span></Btn>
-          <Btn onClick={() => selKey.value && editLine(selKey.value)} title="*" disabled={!selKey.value}><Icon name="edit" /><span class="lab">{t('Change item')}</span></Btn>
+          <Btn onClick={hold} title="F8"><Icon name="pause" size={17} /><span class="lab">{t('Hold')}</span></Btn>
+          <Btn onClick={recallHeld} title="F7" class="has-count"><Icon name="play" size={17} /><span class="lab">{t('Recall')}</span>{heldN > 0 && <span class="count">{heldN}</span>}</Btn>
+          <Btn onClick={() => c.lines.length && editCartDiscount()} title="F6" disabled={!c.lines.length}><Icon name="percent" size={17} /><span class="lab">{t('Discount')}</span></Btn>
+          <Btn onClick={() => selKey.value && editLine(selKey.value)} title="*" disabled={!selKey.value}><Icon name="edit" size={17} /><span class="lab">{t('Edit line')}</span></Btn>
         </div>
         <div class="pay-row">
-          <Btn variant="primary" class="pay-btn" onClick={() => pay()} disabled={!c.lines.length}>
-            <span class="row gap-s"><Icon name="wallet" size={22} />{t('Pay')}<Kbd>F4</Kbd></span><span class="amt">{money(calc.total)}</span>
+          <Btn variant="ok" class="pay-btn" onClick={() => pay()} disabled={!c.lines.length}>
+            <span class="row gap-s">{t('Pay')}<Kbd>F4</Kbd></span><span class="amt">{money(calc.total)}</span>
           </Btn>
         </div>
       </aside>
+      <footer class="fkeys" aria-label={t('Function keys')}>
+        {FKEYS.map(([k, l, fn]) => <button onClick={fn} tabIndex={-1}><kbd>{k}</kbd><span>{l}</span></button>)}
+      </footer>
       <div class="mini-cart-bar">
-        <Btn variant="primary" onClick={() => setCartOpen(true)} aria-label={t('Open cart')}>
-          <span class="row gap-s"><Icon name="cart" />{t('Cart')} · {c.lines.length}</span><span class="mono" style={{ fontWeight: 800 }}>{money(calc.total)}</span>
+        <Btn variant="ok" onClick={() => setCartOpen(true)} aria-label={t('Open cart')}>
+          <span class="row gap-s"><Icon name="cart" size={18} />{c.lines.length ? tn(c.lines.length, '{n} line', '{n} lines') : t('Cart')}</span><span class="mono" style={{ fontWeight: 700 }}>{money(calc.total)}</span>
         </Btn>
       </div>
     </div>
   );
 }
 
-function CartLine({ l, sel }) {
+function CartLine({ l, sel, n }) {
   const p = catalog.value.byId.get(l.product_id);
   const weighed = ['kg', 'g', 'l', 'ml', 'm'].includes(l.unit);
   const staff = l.staff_id && S.users.value.find((u) => u.id === l.staff_id);
+  const qtyTxt = weighed ? l.qty.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') : String(l.qty);
   return (
     <div class={'line' + (sel ? ' sel' : '')} role="listitem" onClick={() => (selKey.value = l.key)} onDblClick={() => editLine(l.key)}>
+      <span class="q mono" aria-label={t('Quantity')}>{qtyTxt}<small>{l.unit && l.unit !== 'pc' ? l.unit : ''}</small></span>
       <span class="nm">{l.name}</span>
       <span class="amt">{kes(l.total)}</span>
       <div class="meta">
-        <span class="mono">{weighed ? l.qty.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') : l.qty} {l.unit !== 'pc' ? l.unit : ''} × {kes(l.price)}</span>
+        <span class="mono">@ {kes(l.price)}</span>
         {l.promo_id && <span class="badge ok">{t('Promo')}</span>}
         {l.price_override && <span class="badge warn">{t('Price changed')}</span>}
         {l.discount_total > 0 && <span class="disc">-{kes(l.discount_total)}</span>}
         {l.serial && <span class="mono">SN {l.serial}</span>}
+        {l.batch_no && <span class="mono">{t('Batch')} {l.batch_no}</span>}
         {staff && !S.modulesOn.value.services && <span>· {staff.name.split(' ')[0]}</span>}
         {l.modifiers?.length > 0 && <span>+ {l.modifiers.map((m) => m.name).join(', ')}</span>}
         {l.note && <span>“{l.note}”</span>}
@@ -376,13 +520,13 @@ function CartLine({ l, sel }) {
       {sel && (
         <div class="ops" onClick={(e) => e.stopPropagation()}>
           <div class="qty">
-            <button onClick={() => setQty(l.key, l.qty - (weighed ? 0.25 : 1))} aria-label={t('Less')}><Icon name="minus" size={16} /></button>
+            <button onClick={() => setQty(l.key, l.qty - (weighed ? 0.25 : 1))} aria-label={t('Less')}><Icon name="minus" size={15} /></button>
             <input value={l.qty} inputMode="decimal" aria-label={t('Quantity')} onFocus={(e) => e.target.select()} disabled={!!l.serial}
               onChange={(e) => { const v = parseFloat(e.target.value); if (!isNaN(v)) setQty(l.key, v); }} onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }} />
-            <button onClick={() => setQty(l.key, l.qty + (weighed ? 0.25 : 1))} aria-label={t('More')} disabled={!!l.serial}><Icon name="plus" size={16} /></button>
+            <button onClick={() => setQty(l.key, l.qty + (weighed ? 0.25 : 1))} aria-label={t('More')} disabled={!!l.serial}><Icon name="plus" size={15} /></button>
           </div>
           {p?.units_of_measure?.length > 0 && (
-            <select class="input" style={{ width: 'auto', minHeight: '36px', height: '36px' }} value={l.uom || ''} aria-label={t('Unit')}
+            <select class="input" style={{ width: 'auto', minHeight: '34px', height: '34px' }} value={l.uom || ''} aria-label={t('Unit')}
               onChange={(e) => { const u = p.units_of_measure.find((x) => x.name === e.target.value); updateLine(l.key, u ? { uom: u.name, unit: u.name, factor: u.factor, price: u.price, orig_price: u.price } : { uom: null, unit: p.unit, factor: 1, price: p.price, orig_price: p.price }); }}>
               <option value="">{p.unit || 'pc'}</option>{p.units_of_measure.map((u) => <option value={u.name}>{u.name}</option>)}
             </select>

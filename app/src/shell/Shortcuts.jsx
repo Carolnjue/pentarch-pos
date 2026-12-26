@@ -16,7 +16,7 @@ export const openShortcuts = () => openModal((close) => (
       <div class="mb">
         <div class="section-title">{t(scope)}</div>
         <div class="grid2" style={{ gap: '4px 24px' }}>
-          {list.map((s) => <div class="row" style={{ padding: '6px 0', borderBottom: '1px solid #f0ede6' }}><span class="grow">{t(s.label)}</span>{s.keys.split(' / ').map((k) => <Kbd>{k}</Kbd>)}</div>)}
+          {list.map((s) => <div class="row" style={{ padding: '6px 0', borderBottom: '1px solid var(--line-soft)' }}><span class="grow">{t(s.label)}</span>{s.keys.split(' / ').map((k) => <Kbd>{k}</Kbd>)}</div>)}
         </div>
       </div>
     ))}

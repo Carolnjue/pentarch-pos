@@ -14,7 +14,7 @@ import { beep } from '../../lib/sound.js';
 import * as S from '../../state.js';
 import { t, tn } from '../../i18n/index.js';
 import { cart, totals, clearCart } from './cart.js';
-import { printReceipt, previewReceipt, whatsappReceipt, previewInvoice } from './receipt.js';
+import { printReceipt, previewReceipt, whatsappReceipt, smsReceipt, previewInvoice } from './receipt.js';
 import { pickCustomer } from './dialogs.jsx';
 import { setCustomer } from './cart.js';
 
@@ -23,6 +23,7 @@ export const METHODS = [
   { id: 'mpesa', label: 'M-Pesa', icon: 'phone', color: '#2f8f2f' },
   { id: 'card', label: 'Card', icon: 'card', color: '#1F3C7A' },
   { id: 'bank', label: 'Bank transfer', icon: 'bank', color: '#182A55' },
+  { id: 'voucher', label: 'Voucher', long: 'Gift voucher', icon: 'gift', color: '#9A6A00' },
   { id: 'credit', label: 'Credit', long: 'Credit (on account)', icon: 'credit', color: '#B97A00' },
   { id: 'points', label: 'Points', long: 'Loyalty points', icon: 'star', color: '#5b3a8c' }
 ];
@@ -106,7 +107,8 @@ function Tender({ close, method: initial, shares = 0 }) {
       if (dup && !(await requirePerm('sell.mpesa_reuse', t('Use M-Pesa code {c} again (already on {no})', { c: code, no: dup.no })))) return;
       return add({ method: 'mpesa', amount: value, ref: code, phone: normPhone(phone) });
     }
-    if (method === 'card' || method === 'bank') return add({ method, amount: value, ref: ref.trim() });
+    if (method === 'voucher' && !ref.trim()) return toast.error(t('Enter the voucher number'));
+    if (method === 'card' || method === 'bank' || method === 'voucher') return add({ method, amount: value, ref: ref.trim() });
     if (method === 'credit') {
       if (!cust) return toast.error(t('Attach a customer first'));
       const limit = (await db().customers.get(cust.id))?.credit_limit || 0;
@@ -221,7 +223,7 @@ function Tender({ close, method: initial, shares = 0 }) {
                     {stk?.state === 'failed' && <div class="callout bad small"><Icon name="alert" size={16} />{stk.msg || t('No confirmation yet. Ask for the M-Pesa code and enter it above.')}</div>}
                   </>
                 )}
-                {(method === 'card' || method === 'bank') && <Input label={method === 'card' ? t('Card approval code / last 4 digits') : t('Bank reference')} value={ref} onValue={setRef} onKeyDown={(e) => e.key === 'Enter' && charge()} />}
+                {(method === 'card' || method === 'bank' || method === 'voucher') && <Input label={method === 'card' ? t('Card approval code / last 4 digits') : method === 'voucher' ? t('Voucher number') : t('Bank reference')} data-scan={method === 'voucher' ? 'keep' : undefined} value={ref} onValue={setRef} onKeyDown={(e) => e.key === 'Enter' && charge()} />}
                 {method === 'cash' && <div class="quick-notes">
                   <Btn variant="sun" onClick={() => charge(share ? Math.min(share, remaining) : remaining)}>{t('Exact')}</Btn>
                   {quick.map((n) => <Btn onClick={() => charge(n)}>{kes(n)}</Btn>)}
@@ -261,8 +263,9 @@ function Done({ sale, onNew }) {
           <div class="grid2" style={{ marginTop: '16px', gap: '8px' }}>
             <Btn icon="print" kbd="P" onClick={() => printReceipt(sale)}>{t('Print receipt')}</Btn>
             <Btn icon="whatsapp" onClick={() => whatsappReceipt(sale)}>{t('WhatsApp receipt')}</Btn>
+            <Btn icon="mail" onClick={() => smsReceipt(sale)}>{t('SMS receipt')}</Btn>
             <Btn icon="eye" onClick={() => previewReceipt(sale)}>{t('View receipt')}</Btn>
-            <Btn icon="file" onClick={() => previewInvoice(sale)}>{t('A4 invoice')}</Btn>
+            <Btn icon="file" onClick={() => previewInvoice(sale)} style={{ gridColumn: '1 / -1' }}>{t('A4 invoice')}</Btn>
           </div>
         </div>
         <div class="modal-f"><Btn variant="primary" size="lg" class="block" icon="plus" onClick={onNew} data-autofocus>{t('New sale')}<Kbd>Enter</Kbd></Btn></div>

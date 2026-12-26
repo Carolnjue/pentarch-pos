@@ -13,12 +13,10 @@ export default function Welcome() {
   const [view, setView] = useState(welcomeIntent.value === 'demo' ? 'demo' : welcomeIntent.value === 'trial' ? 'trial' : 'home');
   return (
     <div class="welcome">
-      <div class="glow" style={{ background: '#EE4B3B', left: '-200px', top: '-260px' }} />
-      <div class="glow" style={{ background: '#14B1AC', right: '-260px', bottom: '-300px' }} />
       <div class="inner">
         <header class="row" style={{ marginBottom: '40px' }}>
           <img src="/pos/brand/pentarch-mark.svg" alt="" width="42" height="42" />
-          <div class="grow"><b style={{ font: '800 21px var(--f-head)', whiteSpace: 'nowrap' }}>Pentarch POS</b><div class="desk-only" style={{ color: '#8f9bb8', fontSize: '13px' }}>{t('by Pentarch Systems Solutions, Nairobi')}</div></div>
+          <div class="grow"><b style={{ font: '800 21px var(--f-head)', whiteSpace: 'nowrap' }}>Pentarch POS</b><div class="desk-only" style={{ color: '#8f9bb8', fontSize: '13px' }}>{t('by Pentarch Systems')}</div></div>
           <div class="seg" style={{ background: 'var(--ink-2)' }}>{['en', 'sw'].map((l) => <button style={{ color: lang.value === l ? 'var(--text)' : '#cfd6e6' }} class={lang.value === l ? 'on' : ''} onClick={() => setLang(l)} aria-pressed={lang.value === l} aria-label={l === 'en' ? 'English' : 'Kiswahili'}><span class="desk-only">{l === 'en' ? 'English' : 'Kiswahili'}</span><span class="mobile-only">{l.toUpperCase()}</span></button>)}</div>
         </header>
         {view === 'home' && <Home go={setView} />}
@@ -37,29 +35,29 @@ export default function Welcome() {
 
 function Home({ go }) {
   return (
-    <>
+    <div class="home-grid">
       <div class="hero">
         <h1>{t('Sell faster.')}<br /><em>{t('Know your shop.')}</em></h1>
         <p>{t('The point of sale built for Kenyan businesses: M-Pesa, KRA tax codes, credit customers, barcode labels — and it keeps working when the internet does not.')}</p>
       </div>
-      <div class="choice-grid">
-        <button class="choice" onClick={() => go('demo')}>
-          <span class="ico" style={{ background: 'rgba(246,178,44,.15)', color: 'var(--sun)' }}><Icon name="play" size={24} /></span>
-          <h3>{t('Try the demo')}</h3><p>{t('Pick your type of business and play with a shop full of sample products and 30 days of sales.')}</p>
-          <span class="go">{t('Open demo')} <Icon name="arrow-right" size={16} /></span>
+      <div class="choice-list">
+        <button class="choice primary" onClick={() => go('trial')}>
+          <span class="n mono">01</span>
+          <span class="grow"><h3>{t('Start 30-day free trial')}</h3><p>{t('Set up your own business in minutes. No card needed. Works offline from the first minute.')}</p></span>
+          <Icon name="arrow-right" size={20} />
         </button>
-        <button class="choice" onClick={() => go('trial')} style={{ borderColor: '#3a4f86' }}>
-          <span class="ico" style={{ background: 'rgba(238,75,59,.16)', color: '#ff7a6c' }}><Icon name="sparkle" size={24} /></span>
-          <h3>{t('Start 30-day free trial')}</h3><p>{t('Set up your own business in minutes. No card needed. Works offline from the first minute.')}</p>
-          <span class="go">{t('Start free trial')} <Icon name="arrow-right" size={16} /></span>
+        <button class="choice" onClick={() => go('demo')}>
+          <span class="n mono">02</span>
+          <span class="grow"><h3>{t('Try the demo')}</h3><p>{t('Pick your type of business and play with a shop full of sample products and 30 days of sales.')}</p></span>
+          <Icon name="arrow-right" size={20} />
         </button>
         <button class="choice" onClick={() => go('signin')}>
-          <span class="ico" style={{ background: 'rgba(20,177,172,.16)', color: '#5fe0da' }}><Icon name="key" size={24} /></span>
-          <h3>{t('Sign in to my business')}</h3><p>{t('Already using Pentarch POS? Add this device and download your products, customers and history.')}</p>
-          <span class="go">{t('Sign in')} <Icon name="arrow-right" size={16} /></span>
+          <span class="n mono">03</span>
+          <span class="grow"><h3>{t('Sign in to my business')}</h3><p>{t('Already using Pentarch POS? Add this device and download your products, customers and history.')}</p></span>
+          <Icon name="arrow-right" size={20} />
         </button>
       </div>
-    </>
+    </div>
   );
 }
 

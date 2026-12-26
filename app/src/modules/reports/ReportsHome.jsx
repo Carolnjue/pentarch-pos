@@ -4,7 +4,7 @@ import { REPORTS, GROUPS } from './defs.jsx';
 import { PageHeader, Icon, SearchBox, Empty } from '../../ui/kit.jsx';
 import { can } from '../../auth/permissions.js';
 import { norm } from '../../lib/search.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 
 const QUICK = [
   { href: '/reports/sales?preset=today', icon: 'receipt', label: 'Sales today', perm: 'reports.view' },
@@ -24,7 +24,8 @@ export default function ReportsHome() {
       <PageHeader title={t('Reports')} sub={t('Every number in your business, in plain words. Print or export any report.')} actions={<SearchBox value={q} onValue={setQ} placeholder={t('Find a report')} />} />
       {!q && quick.length > 0 && (
         <div class="rpt-quick mb">
-          {quick.map((x) => <a href={'#' + x.href} class="rq"><span class="ico-bub"><Icon name={x.icon} size={18} /></span><b>{t(x.label)}</b><Icon name="chevron-right" size={16} /></a>)}
+          <span class="lbl">{t('Quick answers')}</span>
+          {quick.map((x) => <a href={'#' + x.href} class="rq"><Icon name={x.icon} size={15} />{t(x.label)}</a>)}
         </div>
       )}
       {GROUPS().map((g) => {
@@ -32,13 +33,12 @@ export default function ReportsHome() {
         if (!list.length) return null;
         return (
           <section class="rpt-group">
-            <h2><Icon name={g.icon} size={18} />{g.label}</h2>
-            <div class="rpt-cards">
+            <h2>{g.label}<small>{tn(list.length, '{n} report', '{n} reports')}</small></h2>
+            <div class="rpt-list">
               {list.map((r) => (
-                <a class="card rpt-card" href={'#/reports/' + r.id} data-report={r.id}>
-                  <span class="ico-bub"><Icon name={r.icon} size={20} /></span>
+                <a class="rpt-card" href={'#/reports/' + r.id} data-report={r.id}>
                   <span class="grow"><b>{t(r.title)}</b><small>{t(r.desc)}</small></span>
-                  <Icon name="chevron-right" size={18} />
+                  <Icon name="chevron-right" size={16} />
                 </a>
               ))}
             </div>

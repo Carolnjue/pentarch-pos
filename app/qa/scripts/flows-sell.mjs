@@ -27,7 +27,8 @@ await step('search + Enter adds; 3* prefix multiplies', async () => {
   await page.keyboard.press('Enter');
   await sleep(200);
   const meta = await page.locator('.line').last().innerText();
-  if (!/^Jogoo/m.test(meta) || !/3 /.test(meta)) throw new Error('jogoo x3 missing: ' + meta);
+  const q = await page.locator('.line').last().locator('.q').innerText();
+  if (!/^Jogoo/m.test(meta) || q.trim() !== '3') throw new Error('jogoo x3 missing: ' + meta);
 });
 await shot(page, '03-sell-cart');
 await step('cash sale with quick note + change', async () => {

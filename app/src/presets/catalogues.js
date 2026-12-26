@@ -140,6 +140,11 @@ const ELECTRONICS = [
   ['TV & home', 'monitor', 0.85, [
     ['Hisense 32" smart TV', 18500, { sr: 1, n: 'Warranty 24 months' }], ['Vitron 43" smart TV', 26000, { sr: 1, n: 'Warranty 12 months' }],
     ['Sayona 3.1 subwoofer', 6500], ['Ramtons electric kettle 1.7L', 1950], ['Von dry iron box', 2200], ['Mika blender 1.5L', 3800], ['d.light solar lamp', 1600], ['Extension cable 4-way', 950]]],
+  ['Solar', 'sun', 0.78, [
+    ['Solar panel 100W mono', 7500, { sr: 1, f: 1, n: 'Warranty 24 months' }], ['Solar panel 200W mono', 13500, { sr: 1, n: 'Warranty 24 months' }],
+    ['Deep-cycle battery 100Ah', 16500, { sr: 1, n: 'Warranty 12 months' }], ['Lithium battery 100Ah 12V', 42000, { sr: 1, lo: 1, n: 'Warranty 36 months' }],
+    ['Inverter 1kVA pure sine', 14500, { sr: 1, n: 'Warranty 12 months' }], ['Charge controller 30A PWM', 2800, { sr: 1, n: 'Warranty 12 months' }],
+    ['Solar cable 6mm (metre)', 180, { u: 'm' }], ['MC4 connector pair', 250], ['Solar installation (home kit)', 3500, { s: 180 }]]],
   ['Repairs & services', 'wrench', 0.3, [
     ['Screen replacement labour', 1000, { s: 60 }], ['Phone software flashing', 500, { s: 45 }], ['Charging port repair', 800, { s: 60 }], ['Phone setup & data transfer', 300, { s: 20 }]]],
   ['Airtime & SIM', 'wifi', 0.95, [
@@ -255,6 +260,18 @@ const SALON = [
     ['Nail polish', 200], ['Edge control gel', 350], ['Satin bonnet', 300, { lo: 1 }]]]
 ];
 
+const CAR_WASH = [
+  ['Wash', 'droplet', 0.12, [
+    ['Saloon car wash (body)', 300, { s: 25, f: 1 }], ['Saloon full wash (body + interior)', 500, { s: 40, f: 1 }], ['SUV / pick-up full wash', 700, { s: 50, f: 1 }],
+    ['Matatu / van full wash', 1000, { s: 60, f: 1 }], ['Lorry wash', 2000, { s: 90 }], ['Motorbike wash', 150, { s: 15, f: 1 }], ['Engine wash', 500, { s: 30 }], ['Under-carriage wash', 400, { s: 25 }]]],
+  ['Detailing', 'sparkle', 0.25, [
+    ['Interior shampoo (seats & carpets)', 2500, { s: 120 }], ['Machine polish & wax', 3500, { s: 150 }], ['Headlight restoration (pair)', 1500, { s: 45 }],
+    ['Leather seat treatment', 1800, { s: 60 }], ['Buffing', 1200, { s: 60 }]]],
+  ['Car care products', 'bag', 0.62, [
+    ['Car air freshener', 250, { f: 1, st: 60 }], ['Tyre shine 500ml', 650], ['Dashboard polish 300ml', 550], ['Microfibre cloth', 200], ['Car shampoo 1L', 750], ['Windscreen washer fluid 1L', 400, { lo: 1 }]]],
+  ['Drinks', 'coffee', 0.6, [['Dasani water 500ml', 60, { st: 72 }], ['Coca-Cola 500ml', 80], ['Afia juice 500ml', 90], ['Coffee (cup)', 100, { s: 5 }]]]
+];
+
 const STATIONERY = [
   ['Cyber services', 'monitor', 0.2, [
     ['Printing B/W (page)', 10, { s: 1, f: 1 }], ['Printing colour (page)', 30, { s: 1 }], ['Photocopy (page)', 5, { s: 1, f: 1 }], ['Scanning (page)', 20, { s: 2 }],
@@ -350,7 +367,7 @@ const OTHER = [
 
 export const CATALOGUES = {
   duka: DUKA, minimart: [...DUKA, ...MINIMART_EXTRA], hardware: HARDWARE, agrovet: AGROVET, pharmacy: PHARMACY, boutique: BOUTIQUE,
-  electronics: ELECTRONICS, cosmetics: COSMETICS, butchery: BUTCHERY, bakery: BAKERY, restaurant: RESTAURANT, bar: BAR, salon: SALON,
+  electronics: ELECTRONICS, cosmetics: COSMETICS, butchery: BUTCHERY, bakery: BAKERY, restaurant: RESTAURANT, bar: BAR, salon: SALON, car_wash: CAR_WASH,
   stationery: STATIONERY, wholesale: WHOLESALE, autospares: AUTOSPARES, gas_water: GAS_WATER, other: OTHER
 };
 

@@ -13,6 +13,18 @@ const qtyS = (q) => (Number.isInteger(q) ? String(q) : q.toFixed(3).replace(/0+$
 const METHOD = { cash: 'Cash', mpesa: 'M-Pesa', card: 'Card', bank: 'Bank transfer', credit: 'Credit (on account)', voucher: 'Voucher', points: 'Loyalty points' };
 export const methodLabel = (m) => t(METHOD[m] || m);
 
+/** KRA eTIMS block. Until a real eTIMS integration signs the sale (sale.etims.signed_at) every field is marked DEMO. */
+function etimsBlock(sale, ctx) {
+  const e = sale.etims || {};
+  const signed = !!(e.signed_at && e.cu_invoice_no);
+  return `<div class="hr"></div><div class="s">
+  <div class="c b">KRA eTIMS${signed ? '' : ' — ' + t('DEMO, not submitted to KRA')}</div>
+  <div class="row"><span>${t('Seller PIN')}</span><span>${esc(ctx.business.kra_pin || '—')}</span></div>
+  <div class="row"><span>${t('CU serial no.')}</span><span>${esc(e.cu_serial || (signed ? '' : 'DEMO'))}</span></div>
+  <div class="row"><span>${t('CU invoice no.')}</span><span>${esc(e.cu_invoice_no || 'DEMO')}</span></div>
+  <div class="row"><span>${t('Signed')}</span><span>${signed ? dt(e.signed_at) : t('not signed')}</span></div></div>`;
+}
+
 function header(ctx, st) {
   const { business: b, branch } = ctx;
   return `${st.receipt_show_logo && b.logo ? `<img class="logo" src="${b.logo}" alt="">` : ''}
@@ -39,6 +51,7 @@ export async function receiptHtml(sale, ctx, { paper } = {}) {
     <tr><td class="s">${qtyS(l.qty)} ${l.unit && l.unit !== 'pc' ? esc(l.unit) + ' ' : ''}x ${kes(l.price)}${l.tax && ctx.business.vat_registered ? ' ' + esc(l.tax) : ''}</td><td class="r">${kes(Math.round(l.price * l.qty) + (l.modifiers || []).reduce((s, m) => s + m.price, 0) * l.qty)}</td></tr>
     ${(l.modifiers || []).map((m) => `<tr><td class="s">&nbsp;+ ${esc(m.name)}</td><td class="r s">${m.price ? kes(m.price) : ''}</td></tr>`).join('')}
     ${l.serial ? `<tr><td colspan="2" class="s">&nbsp;IMEI/SN: ${esc(l.serial)}</td></tr>` : ''}
+    ${l.warranty_months ? `<tr><td colspan="2" class="s">&nbsp;${t('Warranty')}: ${l.warranty_months} ${t('months')} · ${t('until')} ${new Date(new Date(sale.created_at).setMonth(new Date(sale.created_at).getMonth() + l.warranty_months)).toLocaleDateString('en-KE')}</td></tr>` : ''}
     ${l.batch_no ? `<tr><td colspan="2" class="s">&nbsp;Batch ${esc(l.batch_no)}${l.expiry ? ' · Exp ' + esc(l.expiry) : ''}</td></tr>` : ''}
     ${l.line_discount ? `<tr><td class="s">&nbsp;${t('Discount')}</td><td class="r s">-${kes(l.line_discount)}</td></tr>` : ''}
     ${l.note ? `<tr><td colspan="2" class="s">&nbsp;${esc(l.note)}</td></tr>` : ''}`).join('');
@@ -70,7 +83,7 @@ export async function receiptHtml(sale, ctx, { paper } = {}) {
   ${sale.points_earned ? `<div class="s">${t('Points earned')}: ${sale.points_earned}${ctx.customer ? ' · ' + t('Total points') + ': ' + (ctx.customer.loyalty_points || 0) : ''}</div>` : ''}
   ${sale.status === 'void' ? `<div class="c b xl" style="margin:6px 0">*** VOID ***</div><div class="c s">${esc(sale.void_reason || '')}</div>` : ''}
   ${mpesaLine(st) ? `<div class="hr"></div><div class="c b">${mpesaLine(st)}</div>` : ''}
-  ${st.etims_enabled ? `<div class="hr"></div><div class="s c">KRA eTIMS · CU invoice: ${esc(sale.etims?.cu_invoice_no || t('pending'))}</div>` : ''}
+  ${st.etims_enabled ? etimsBlock(sale, ctx) : ''}
   ${sale.receipt_note ? `<div class="hr"></div><div class="s">${esc(sale.receipt_note)}</div>` : ''}
   <div class="hr"></div>
   <div class="c s">${esc(ctx.branch?.receipt_footer || st.receipt_footer || '')}</div>
@@ -86,8 +99,8 @@ export async function invoiceHtml(sale, ctx, { title = t('INVOICE'), dueDays = 3
   const css = `
   .top { display:flex; justify-content:space-between; gap:20px; align-items:flex-start; }
   .brand img { max-height:70px; max-width:200px; margin:0 0 8px; filter:none; display:block }
-  h1 { font: 800 30px 'Bricolage Grotesque', Arial; margin:0; letter-spacing:-.02em }
-  .strip { height:5px; background:linear-gradient(100deg,#EE4B3B,#F6B22C 48%,#14B1AC); margin:10px 0 18px; border-radius:3px }
+  h1 { font: 700 28px 'Instrument Sans', Arial; margin:0; letter-spacing:-.02em }
+  .strip { height:2px; background:#0B1324; margin:10px 0 18px }
   .meta td { padding:2px 0 } .meta td:first-child { color:#555; padding-right:12px }
   .items { margin-top:18px } .items th { background:#0A1530; color:#fff; padding:8px; font-size:11px; text-transform:uppercase; letter-spacing:.05em }
   .items td { padding:8px; border-bottom:1px solid #ddd } .items .n { text-align:right; font-family:'JetBrains Mono', monospace }
@@ -159,7 +172,7 @@ export function statementHtml(customer, acc, ctx, { from, to } = {}) {
   for (const p of acc.payments) rows.push({ at: p.created_at, ref: p.ref || '', desc: t('Payment') + ' — ' + methodLabel(p.method), debit: 0, credit: p.amount });
   rows.sort((a, z) => a.at - z.at);
   let bal = 0;
-  const css = `h1{font:800 26px 'Bricolage Grotesque',Arial;margin:0} .strip{height:5px;background:linear-gradient(100deg,#EE4B3B,#F6B22C 48%,#14B1AC);margin:10px 0 16px;border-radius:3px}
+  const css = `h1{font:700 24px 'Instrument Sans',Arial;margin:0} .strip{height:2px;background:#0B1324;margin:10px 0 16px}
   th{background:#0A1530;color:#fff;padding:7px;font-size:11px;text-transform:uppercase} td{padding:7px;border-bottom:1px solid #ddd} .n{text-align:right;font-family:'JetBrains Mono',monospace}`;
   const body = `<div class="row"><div><div class="b l">${esc(b.name)}</div><div class="s">${esc(prettyPhone(b.phone))} · ${esc(b.town || '')}</div></div><div class="r"><h1>${t('STATEMENT')}</h1><div class="s">${dt(Date.now())}</div></div></div>
   <div class="strip"></div><div><b>${esc(customer.name)}</b> · ${esc(prettyPhone(customer.phone))}</div>

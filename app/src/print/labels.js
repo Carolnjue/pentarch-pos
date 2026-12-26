@@ -35,7 +35,7 @@ export async function labelsHtml(items, presetKey, fields, { businessName = '', 
   }
   const css = `
   @page { size: ${P.sheet ? 'A4' : `${P.w}mm ${P.h}mm`}; margin: ${P.sheet ? '10.7mm 0 0 0' : '0'}; }
-  body { width: ${P.sheet ? '210mm' : P.w + 'mm'}; font-family: 'DM Sans', Arial, sans-serif; }
+  body { width: ${P.sheet ? '210mm' : P.w + 'mm'}; font-family: 'Instrument Sans', Arial, sans-serif; }
   .sheet { display: grid; grid-template-columns: repeat(${P.cols || 1}, ${P.w}mm); ${P.sheet ? 'justify-content: center;' : ''} }
   .lab { width: ${P.w}mm; height: ${P.h}mm; padding: 1.2mm 1.8mm; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; ${P.sheet ? '' : 'page-break-after: always;'} }
   .biz { font-size: 6.5pt; text-transform: uppercase; letter-spacing: .05em; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

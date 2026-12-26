@@ -18,7 +18,7 @@ const DEMO_NAMES = {
   agrovet: ['Shamba Bora Agrovet', 'Kerugoya', 'Kirinyaga'], pharmacy: ['Afya Plus Chemist', 'Kisumu', 'Kisumu'], boutique: ['Mitindo Boutique', 'Westlands, Nairobi', 'Nairobi'],
   electronics: ['Simu Tech Phones & Electronics', 'Eldoret', 'Uasin Gishu'], cosmetics: ['Urembo Beauty Shop', 'Machakos', 'Machakos'], butchery: ['Nyama Bora Butchery', 'Kitengela', 'Kajiado'],
   bakery: ['Tamu Tamu Bakery', 'Nyeri', 'Nyeri'], restaurant: ['Kula Kitchen Café', 'Kilimani, Nairobi', 'Nairobi'], bar: ['Tulia Bar & Grill', 'Rongai', 'Kajiado'],
-  salon: ['Kinyozi & Glow Salon', 'Embu', 'Embu'], stationery: ['Elimu Stationers & Cyber', 'Meru', 'Meru'], wholesale: ['Faida Wholesalers', 'Ruiru', 'Kiambu'],
+  salon: ['Kinyozi & Glow Salon', 'Embu', 'Embu'], car_wash: ['Spotless Auto Spa & Car Wash', 'Kitengela', 'Kajiado'], stationery: ['Elimu Stationers & Cyber', 'Meru', 'Meru'], wholesale: ['Faida Wholesalers', 'Ruiru', 'Kiambu'],
   autospares: ['Gari Spares Centre', 'Kirinyaga Road, Nairobi', 'Nairobi'], gas_water: ['Moto Gas & Maji Point', 'Juja', 'Kiambu'], other: ['Pentarch Demo Services', 'Nairobi', 'Nairobi']
 };
 const cents = (kes) => Math.round(kes * 100);
@@ -84,7 +84,7 @@ export function buildCatalogue(type, { withRecipes = true } = {}) {
       units_of_measure: (o.uom || []).map(([nm, factor, pr], j) => ({ name: nm, factor, price: cents(pr), barcode: makeEan13('20', tIdx * 1e8 + 5e7 + n * 10 + j) })),
       track_batches: !!o.b, track_serials: !!o.sr, allow_price_edit: isService || !!o.ns || tp.id === 'other',
       image: '', favourite: !!o.f, sort: n, branch_prices: {}, recipe: [], service_duration_min: o.s || 0,
-      kitchen_station: o.kit || null, modifiers_group_ids: (o.mods || []).map((k) => gid[k]).filter(Boolean), active: true, notes: o.n || '', ...extra
+      kitchen_station: o.kit || null, modifiers_group_ids: (o.mods || []).map((k) => gid[k]).filter(Boolean), active: true, notes: o.n || '', ...(o.sr && /Warranty (\d+) months/.exec(o.n || '') ? { warranty_months: +/Warranty (\d+) months/.exec(o.n)[1] } : {}), ...extra
     };
     if (isWeight) { plu++; p.plu = String(tIdx * 1000 + plu).padStart(5, '0'); p.barcodes = [makeScaleBarcode('21', p.plu, 1000)]; }
     if (p.type === 'weight' || p.unit === 'kg') p.track_stock = true;
@@ -146,7 +146,8 @@ const HOURS = {
   cafe: [0, 0, 0, 0, 0, 0, 6, 9, 8, 5, 4, 5, 6, 5, 4, 5, 6, 5, 3, 1, 0, 0, 0, 0],
   restaurant: [0, 0, 0, 0, 0, 0, 0, 3, 5, 3, 2, 4, 9, 10, 6, 2, 2, 3, 6, 9, 8, 4, 1, 0],
   bar: [2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 2, 2, 3, 5, 8, 10, 10, 9, 7, 4],
-  salon: [0, 0, 0, 0, 0, 0, 0, 0, 2, 5, 6, 6, 5, 5, 6, 6, 6, 5, 3, 1, 0, 0, 0, 0]
+  salon: [0, 0, 0, 0, 0, 0, 0, 0, 2, 5, 6, 6, 5, 5, 6, 6, 6, 5, 3, 1, 0, 0, 0, 0],
+  carwash: [0, 0, 0, 0, 0, 0, 0, 4, 7, 7, 6, 5, 5, 5, 6, 6, 7, 8, 6, 2, 0, 0, 0, 0]
 };
 const weightedIdx = (w) => { const s = w.reduce((a, b) => a + b, 0); let r = rnd() * s; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return i; } return w.length - 1; };
 
@@ -180,7 +181,7 @@ export async function seedDemo(type) {
 
   const users = demoStaff(tp.id).map((s) => S({ id: ulid(), name: s.name, phone: normPhone(s.phone), role: s.role, pin_hash: hash(s.pin), demo_pin: s.pin, branch_ids: [], active: true, max_discount_pct: s.max_discount_pct ?? (s.role === 'owner' ? 100 : 10), commission_pct: s.commission_pct || 0 }));
   const owner = users[0], cashier = users.find((u) => u.role === 'cashier'), manager = users.find((u) => u.role === 'manager');
-  const sellers = users.filter((u) => ['cashier', 'manager', 'waiter'].includes(u.role) || (tp.id === 'salon' && u.commission_pct));
+  const sellers = users.filter((u) => ['cashier', 'manager', 'waiter'].includes(u.role) || (['salon', 'car_wash'].includes(tp.id) && u.commission_pct));
   const stylists = users.filter((u) => u.commission_pct > 0);
 
   const { categories, products, stockPlan, modifierGroups } = buildCatalogue(tp.id);

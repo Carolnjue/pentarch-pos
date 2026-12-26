@@ -9,7 +9,7 @@ const methodLabel = (m) => t(PAY[m] || m);
 
 const d8 = (ms) => new Date(ms).toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' });
 const q = (n) => { const v = Math.round((Number(n) || 0) * 1000) / 1000; return Number.isInteger(v) ? String(v) : String(v); };
-const CSS = `h1{font:800 24px 'Bricolage Grotesque',Arial;margin:0;letter-spacing:-.01em} .strip{height:5px;background:linear-gradient(100deg,#EE4B3B,#F6B22C 48%,#14B1AC);margin:10px 0 14px;border-radius:3px}
+const CSS = `h1{font:700 22px 'Instrument Sans',Arial;margin:0;letter-spacing:-.01em} .strip{height:2px;background:#0B1324;margin:10px 0 14px}
 th{background:#0A1530;color:#fff;padding:7px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em} td{padding:6px 7px;border-bottom:1px solid #ddd} .n{text-align:right;font-family:'JetBrains Mono',monospace;white-space:nowrap}
 .box{border:1px solid #ccc;border-radius:6px;padding:8px 10px} .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px} .k{font-size:10px;text-transform:uppercase;color:#555;letter-spacing:.05em}
 .blank{display:inline-block;min-width:70px;border-bottom:1px solid #000;height:16px} .sig{margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:30px} .sig div{border-top:1px solid #000;padding-top:4px;font-size:11px}

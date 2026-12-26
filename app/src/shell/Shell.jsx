@@ -25,6 +25,17 @@ export function Shell() {
     startRouter();
     startScanner();
     const offN = on('notify', (n) => toast(n.text, { type: n.type }));
+    // Scan anywhere: on pages that have no scanner use of their own, a scan opens Sell and rings the item up.
+    const SCAN_TO_SELL = ['/home', '/customers', '/reports', '/shifts', '/expenses', '/sales', '/help', '/commission', '/appointments'];
+    const offScan = on('scan', (code, meta) => {
+      if (meta?.forwarded || hasModal() || S.phase.value !== 'app') return;
+      const p = S.route.value.path || '';
+      if (!SCAN_TO_SELL.some((x) => p === x || p.startsWith(x + '/'))) return;
+      if (meta?.target && /INPUT|TEXTAREA|SELECT/.test(meta.target.tagName)) return; // typing into a field on that page
+      if (!can('sell.use')) return;
+      navigate('/sell');
+      setTimeout(() => emit('scan', code, { target: null, forwarded: true }), 350);
+    });
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!hasModal()) openPalette(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') { e.preventDefault(); lock(); }
@@ -32,7 +43,7 @@ export function Shell() {
       else if (e.key === 'F2' && S.route.value.path !== '/sell' && !hasModal()) { e.preventDefault(); navigate('/sell'); }
     };
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); offN(); };
+    return () => { window.removeEventListener('keydown', onKey); offN(); offScan(); };
   }, []);
   useEffect(() => setMnav(false), [S.route.value.path]);
   const r = S.route.value;

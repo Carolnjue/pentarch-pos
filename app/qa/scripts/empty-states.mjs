@@ -26,6 +26,7 @@ for (const [h, name] of [['/home', 'home'], ['/sell', 'sell'], ['/products', 'pr
 await page.goto(BASE + '#/sell'); await page.waitForSelector('.start-cat');
 await page.getByRole('button', { name: 'Add typical products' }).click();
 await page.waitForSelector('.tiles .tile', { timeout: 10000 }); await sleep(400);
+if (await page.locator('.rail-a', { hasText: 'All products' }).count()) { await page.locator('.rail-a', { hasText: 'All products' }).click(); await sleep(200); } // the till opens on quick keys
 const added = await page.locator('.tiles .tile').count();
 await page.screenshot({ path: `${OUT}visual/empty-07-sell-after-typical-products.png` });
 await page.goto(BASE + '#/settings/backup'); await page.waitForSelector('.page');

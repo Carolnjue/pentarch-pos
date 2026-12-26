@@ -82,7 +82,7 @@ export function TaxPanel() {
       </div>
       <Row title={t('VAT registered')} sub={t('Show VAT on receipts and calculate VAT per tax code')}><Switch checked={f.vat_registered} onChange={(v) => set({ vat_registered: v })} /></Row>
       <Row title={t('Prices include VAT')} sub={t('Recommended for shops. Turn off to add VAT on top of prices.')}><Switch checked={f.vat_inclusive} onChange={(v) => set({ vat_inclusive: v })} /></Row>
-      <Row title={t('KRA eTIMS block on receipts')} sub={t('Shows the eTIMS invoice number once your eTIMS integration signs the sale')}><Switch checked={f.etims_enabled} onChange={(v) => set({ etims_enabled: v })} /></Row>
+      <Row title={t('KRA eTIMS block on receipts (demo)')} sub={t('Prints the eTIMS fields. They are marked DEMO until an eTIMS integration signs each sale with KRA.')}><Switch checked={f.etims_enabled} onChange={(v) => set({ etims_enabled: v })} /></Row>
       <div class="card mt" style={{ background: 'var(--paper)', border: 0 }}>
         <table class="table" style={{ background: 'transparent' }}><thead><tr><th>{t('Code')}</th><th>{t('Meaning')}</th><th class="num">{t('Rate')}</th><th>{t('Typical items')}</th></tr></thead>
           <tbody>{[['A', 'Unprocessed food, medicines, maize flour, milk'], ['B', 'Most goods and services'], ['C', 'Exports and zero-rated supplies'], ['D', 'Airtime, deposits, non-VAT items'], ['E', 'Petroleum products']].map(([c, ex]) => <tr><td class="mono bold">{c}</td><td>{t(TAX_CODES[c].label)}</td><td class="num mono">{TAX_CODES[c].rate}%</td><td class="small mute">{t(ex)}</td></tr>)}</tbody></table>
@@ -92,13 +92,37 @@ export function TaxPanel() {
 }
 
 export function PrintingPanel() {
-  const [f, set, save] = useSettings(['receipt_width', 'auto_print', 'print_copies', 'label_preset', 'kitchen_stations']);
+  const [f, set, save] = useSettings(['receipt_width', 'auto_print', 'print_copies', 'label_preset', 'kitchen_stations', 'printer_mode', 'printer_baud', 'drawer_on_cash']);
+  const [pname, setPname] = useState('');
+  const sup = { usb: !!navigator.usb, serial: !!navigator.serial };
+  const mode = f.printer_mode || 'browser';
+  const connect = async () => {
+    try {
+      const E = await import('../../../print/escpos.js');
+      const name = await E.pairPrinter(mode);
+      setPname(name);
+      await saveBusiness({ settings: { printer_mode: mode, printer_baud: f.printer_baud || 9600 } });
+      toast(t('Connected to {name}', { name }), { icon: 'print' });
+    } catch (e) { if (e?.name !== 'NotFoundError') toast.error(t('Could not connect: {e}', { e: e.message || e })); }
+  };
+  const testDirect = async () => {
+    try { const E = await import('../../../print/escpos.js'); await E.sendEscpos(E.testEscpos()); await saveBusiness({ settings: { printer_tested: true } }); toast(t('Test sent to the printer')); }
+    catch (e) { toast.error(e.message || String(e)); }
+  };
   const test = async (paper) => {
     await printHtml(await testPageHtml({ business: S.business.value, branch: S.branch.value, settings: S.settings.value }, paper));
     await saveBusiness({ settings: { printer_tested: true } });
   };
   return (
     <Panel title={t('Printing')} sub={t('Works with any receipt printer installed on this computer or phone (USB, Bluetooth or network).')} onSave={() => save({ print_copies: +f.print_copies || 1 })}>
+      <Row title={t('Printer connection')} sub={mode === 'browser' ? t('Uses the print dialog: works with any installed printer') : t('Direct ESC/POS: no dialog, opens the cash drawer. Chrome or Edge.')}>
+        <Seg value={mode} onValue={(v) => set({ printer_mode: v })} options={[{ value: 'browser', label: t('Print dialog') }, ...(sup.usb ? [{ value: 'usb', label: 'USB' }] : []), ...(sup.serial ? [{ value: 'serial', label: t('Serial / Bluetooth') }] : [])]} />
+      </Row>
+      {mode !== 'browser' && <>
+        <Row title={t('Receipt printer')} sub={pname || t('Pair once; the till reconnects by itself after that')}><div class="row gap-s"><Btn size="sm" icon="link" onClick={connect}>{t('Connect printer')}</Btn><Btn size="sm" icon="print" onClick={testDirect}>{t('Test')}</Btn></div></Row>
+        {mode === 'serial' && <Row title={t('Speed (baud)')}><select class="input" style={{ width: 'auto' }} value={f.printer_baud || 9600} aria-label={t('Speed (baud)')} onChange={(e) => set({ printer_baud: +e.target.value })}>{[9600, 19200, 38400, 115200].map((b) => <option value={b}>{b}</option>)}</select></Row>}
+        <Row title={t('Open cash drawer after cash sales')} sub={t('Drawer plugged into the printer (RJ11)')}><Switch checked={!!f.drawer_on_cash} onChange={(v) => set({ drawer_on_cash: v })} /></Row>
+      </>}
       <Row title={t('Receipt paper width')}><Seg value={+f.receipt_width} onValue={(v) => set({ receipt_width: v })} options={[{ value: 58, label: '58 mm' }, { value: 80, label: '80 mm' }]} /></Row>
       <Row title={t('Print receipt automatically')} sub={t('After every sale')}><Switch checked={f.auto_print} onChange={(v) => set({ auto_print: v })} /></Row>
       <Row title={t('Copies per receipt')}><input class="input mono num" style={{ width: '80px' }} type="number" min="1" max="3" value={f.print_copies} aria-label={t('Copies')} onInput={(e) => set({ print_copies: e.target.value })} /></Row>
@@ -106,7 +130,7 @@ export function PrintingPanel() {
       <Row title={t('Kitchen / bar stations')} sub={t('Comma separated, used for kitchen tickets')}><input class="input" style={{ maxWidth: '260px' }} value={(f.kitchen_stations || []).join(', ')} aria-label={t('Stations')} onInput={(e) => set({ kitchen_stations: e.target.value.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean) })} /></Row>
       <div class="callout mt"><Icon name="info" size={18} /><div>
         <b>{t('Silent printing')}</b>
-        <div class="small">{t('For one-tap printing without the print dialog, set the receipt printer as the default printer and start Chrome with --kiosk-printing (Pentarch installs this for you).')}</div>
+        <div class="small">{t('Best: choose USB or Serial / Bluetooth above (ESC/POS printers such as Xprinter, Epson TM, Rongta). Or set the receipt printer as the default printer and start Chrome with --kiosk-printing.')}</div>
       </div></div>
       <div class="row wrap gap-s mt"><Btn icon="print" variant="navy" onClick={() => test(58)}>{t('Print test page (58 mm)')}</Btn><Btn icon="print" variant="navy" onClick={() => test(80)}>{t('Print test page (80 mm)')}</Btn><Btn icon="print" onClick={() => test('a4')}>{t('Test A4 printer')}</Btn></div>
     </Panel>
@@ -114,7 +138,7 @@ export function PrintingPanel() {
 }
 
 export function PaymentsPanel() {
-  const [f, set, save] = useSettings(['pay_cash', 'pay_mpesa', 'pay_card', 'pay_bank', 'pay_credit', 'pay_points', 'mpesa_type', 'mpesa_till', 'mpesa_paybill', 'mpesa_account', 'mpesa_stk', 'quick_cash']);
+  const [f, set, save] = useSettings(['pay_cash', 'pay_mpesa', 'pay_card', 'pay_bank', 'pay_credit', 'pay_points', 'pay_voucher', 'mpesa_type', 'mpesa_till', 'mpesa_paybill', 'mpesa_account', 'mpesa_stk', 'quick_cash']);
   const go = () => {
     if (f.pay_mpesa && f.mpesa_type === 'till' && f.mpesa_till && !/^\d{5,7}$/.test(f.mpesa_till)) return toast.error(t('Till numbers have 5–7 digits'));
     if (f.pay_mpesa && f.mpesa_type === 'paybill' && f.mpesa_paybill && !/^\d{5,7}$/.test(f.mpesa_paybill)) return toast.error(t('Paybill numbers have 5–7 digits'));
@@ -122,7 +146,7 @@ export function PaymentsPanel() {
   };
   return (
     <Panel title={t('Payments & M-Pesa')} sub={t('Choose how customers can pay. Your M-Pesa number prints on every receipt.')} onSave={go}>
-      {[['pay_cash', 'Cash', 'cash'], ['pay_mpesa', 'M-Pesa', 'phone'], ['pay_card', 'Card (PDQ)', 'card'], ['pay_bank', 'Bank transfer', 'bank'], ['pay_credit', 'Credit (on account)', 'credit'], ['pay_points', 'Loyalty points', 'star']].map(([k, l, i]) => (
+      {[['pay_cash', 'Cash', 'cash'], ['pay_mpesa', 'M-Pesa', 'phone'], ['pay_card', 'Card (PDQ)', 'card'], ['pay_bank', 'Bank transfer', 'bank'], ['pay_voucher', 'Gift voucher', 'gift'], ['pay_credit', 'Credit (on account)', 'credit'], ['pay_points', 'Loyalty points', 'star']].map(([k, l, i]) => (
         <Row title={<span class="row gap-s"><Icon name={i} size={18} />{t(l)}</span>}><Switch checked={k === 'pay_cash' ? true : f[k]} disabled={k === 'pay_cash'} onChange={(v) => set({ [k]: v })} /></Row>
       ))}
       {f.pay_mpesa && (

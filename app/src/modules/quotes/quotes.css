@@ -1,10 +1,10 @@
 /* Quotes & invoices */
 .qe-add { position: relative; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.qe-res { position: absolute; left: 14px; right: 14px; top: calc(100% - 6px); z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh-3); max-height: 340px; overflow: auto; }
+.qe-res { position: absolute; left: 14px; right: 14px; top: calc(100% - 6px); z-index: 20; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh-3); max-height: 340px; overflow: auto; }
 .ql-list { padding: 4px 0; }
-.ql { display: grid; grid-template-columns: minmax(0, 1fr) 84px 112px 96px 112px 40px; gap: 8px; align-items: center; padding: 8px 14px; border-bottom: 1px solid #efece5; }
+.ql { display: grid; grid-template-columns: minmax(0, 1fr) 84px 112px 96px 112px 40px; gap: 8px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line-soft); }
 .ql:last-child { border-bottom: 0; }
-.ql-h { font-size: 12px; font-weight: 700; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; background: #fbfaf7; }
+.ql-h { font-size: 12px; font-weight: 700; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; background: var(--surface-2); }
 .ql .num { text-align: right; }
 .ql .input { min-height: 40px; padding: 0 8px; }
 .ql-n { min-width: 0; }

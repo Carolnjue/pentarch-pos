@@ -14,7 +14,7 @@ import { can } from '../../auth/permissions.js';
 import { requirePerm } from '../../auth/override.jsx';
 import { voidSale } from '../../core/sales.js';
 import { methodLabel, dt, receiptHtml } from '../../print/templates.js';
-import { receiptCtx, printReceipt, previewReceipt, whatsappReceipt, previewInvoice } from './receipt.js';
+import { receiptCtx, printReceipt, previewReceipt, whatsappReceipt, smsReceipt, previewInvoice } from './receipt.js';
 import { openReturn } from './ReturnDialog.jsx';
 import * as S from '../../state.js';
 import { t, tn } from '../../i18n/index.js';
@@ -109,6 +109,7 @@ export function SaleDetail({ params }) {
         actions={<>
           <Btn icon="print" onClick={() => printReceipt(s, { copy: true })}>{t('Reprint')}</Btn>
           <Btn icon="whatsapp" onClick={() => whatsappReceipt(s)}>{t('WhatsApp')}</Btn>
+          <Btn icon="mail" onClick={() => smsReceipt(s)}>{t('SMS')}</Btn>
           <Btn icon="file" onClick={() => previewInvoice(s)}>{t('A4 invoice')}</Btn>
           {s.status !== 'void' && s.status !== 'returned' && <Btn icon="undo" variant="navy" onClick={() => openReturn(s)}>{t('Return items')}</Btn>}
           {s.status === 'completed' && <Btn icon="ban" variant="danger" onClick={doVoid}>{t('Void')}</Btn>}

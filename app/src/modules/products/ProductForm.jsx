@@ -186,6 +186,7 @@ export default function ProductForm({ params, query }) {
                   {mods.batches && <Switch checked={f.track_batches} onChange={(v) => set({ track_batches: v })} label={t('Batches & expiry')} sub={t('First-expiry-first-out')} />}
                   {mods.serials && <Switch checked={f.track_serials} onChange={(v) => set({ track_serials: v })} label={t('Serial / IMEI numbers')} />}
                 </div>
+                {mods.serials && f.track_serials && <Input label={t('Warranty (months)')} type="number" inputMode="numeric" value={f.warranty_months || ''} onValue={(v) => set({ warranty_months: parseInt(v, 10) || 0 })} hint={t('Printed on the receipt with the end date')} />}
                 {f.track_stock && <>
                   <Input label={t('Reorder level (alert at)')} type="number" value={f.reorder_level || ''} onValue={(v) => set({ reorder_level: parseFloat(v) || 0 })} />
                   <Input label={t('Reorder quantity')} type="number" value={f.reorder_qty || ''} onValue={(v) => set({ reorder_qty: parseFloat(v) || 0 })} />

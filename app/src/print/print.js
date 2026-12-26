@@ -16,7 +16,7 @@ export function doc(body, { paper = 80, title = 'Print', css = '', fontSize } = 
 @page { size: ${p.page}; margin: ${paper === 'a4' ? '12mm' : '2mm 3mm'}; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #fff; color: #000; }
-body { width: ${p.width}; font: ${fs}px/1.35 ${paper === 'a4' ? "'DM Sans', Arial, sans-serif" : "'JetBrains Mono', 'Courier New', monospace"}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { width: ${p.width}; font: ${fs}px/1.35 ${paper === 'a4' ? "'Instrument Sans', Arial, sans-serif" : "'JetBrains Mono', 'Courier New', monospace"}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .c { text-align: center; } .r { text-align: right; } .b { font-weight: 700; } .s { font-size: .86em; } .xl { font-size: 1.5em; font-weight: 800; } .l { font-size: 1.15em; }
 .hr { border-top: 1px dashed #000; margin: 6px 0; } .hr2 { border-top: 2px solid #000; margin: 6px 0; }
 table { width: 100%; border-collapse: collapse; } td, th { padding: 1px 0; vertical-align: top; } th { text-align: left; }

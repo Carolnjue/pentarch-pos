@@ -29,4 +29,4 @@ console.log(`strings: ${keys.size - IGNORE.size} · translated: ${keys.size - IG
 if (missing.length) process.exitCode = 1;
 const out = process.argv.indexOf('--json');
 if (out > 0) fs.writeFileSync(process.argv[out + 1], JSON.stringify(Object.fromEntries(missing), null, 1));
-else missing.slice(0, 40).forEach(([k, f]) => console.log(`  ${f}: ${k}`));
+else missing.slice(0, Number(process.env.I18N_ALL) ? 1e6 : 40).forEach(([k, f]) => console.log(`  ${f}: ${k}`));

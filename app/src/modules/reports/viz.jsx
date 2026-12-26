@@ -84,7 +84,7 @@ export function Heat({ grid, rowLabels, colLabels, format = short, title }) {
       {colLabels.map((c, i) => <span class="hx">{i % 2 === 0 ? c : ''}</span>)}
       {grid.map((row, r) => [
         <span class="hy">{rowLabels[r]}</span>,
-        ...row.map((v, c) => { const a = v / max; return <i title={`${rowLabels[r]} ${colLabels[c]}:00 — ${format(v)}`} style={{ background: v ? `rgba(10,127,123,${(0.1 + a * 0.9).toFixed(3)})` : '#f3f1ec' }} />; })
+        ...row.map((v, c) => { const a = v / max; return <i title={`${rowLabels[r]} ${colLabels[c]}:00 — ${format(v)}`} style={{ background: v ? `rgba(10,127,123,${(0.1 + a * 0.9).toFixed(3)})` : 'var(--line-soft)' }} />; })
       ])}
     </div>
   );

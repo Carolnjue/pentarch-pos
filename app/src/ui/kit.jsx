@@ -6,7 +6,7 @@ import { money, parseMoney } from '../lib/money.js';
 import { cls } from '../lib/util.js';
 
 export { Icon };
-export const Kbd = ({ children }) => <kbd class="kbd">{children}</kbd>;
+export const Kbd = ({ children, class: c }) => <kbd class={'kbd' + (c ? ' ' + c : '')}>{children}</kbd>;
 export const Badge = ({ tone, children, title }) => <span class={'badge ' + (tone || '')} title={title}>{children}</span>;
 export const Money = ({ v, dec, class: c }) => <span class={'mono ' + (c || '')}>{money(v, { dec })}</span>;
 

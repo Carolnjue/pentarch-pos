@@ -37,7 +37,8 @@ export async function completeSale(p) {
         product_id: l.product_id, name: l.name, qty: l.qty, unit: l.unit || prod?.unit || 'pc', factor: l.factor || 1, price: l.price, orig_price: l.orig_price ?? l.price,
         cost: prod?.cost ?? l.cost ?? 0, discount: l.discount_total || 0, line_discount: l.discount || 0, tax: l.tax, tax_rate: l.tax_rate, tax_amount: l.tax_amount,
         total: l.total, batch_no: '', serial: l.serial || '', staff_id: l.staff_id || null, modifiers: l.modifiers || [], note: l.note || '',
-        promo_id: l.promo_id || null, price_override: !!l.price_override
+        promo_id: l.promo_id || null, price_override: !!l.price_override,
+        ...(prod?.warranty_months ? { warranty_months: prod.warranty_months } : {})
       };
       if (prod?.type === 'composite' && prod.recipe?.length) {
         for (const r of prod.recipe) moves.push({ product_id: r.product_id, qty: -(r.qty * l.qty), type: 'recipe', ref_type: 'sale', ref_id: id, cost: catalog.value.byId.get(r.product_id)?.cost || 0 });
@@ -164,5 +165,10 @@ export const heldOrders = async () => (await db().orders.where('status').equals(
 
 export async function openDrawer(reason) {
   await audit('drawer.open', 'shifts', S.shift.value?.id || null, { reason: reason || 'No sale' });
+  const mode = S.settings.value.printer_mode;
+  if (mode === 'usb' || mode === 'serial') {
+    try { const { kickDrawer } = await import('../print/escpos.js'); await kickDrawer(); return true; } catch (e) { console.warn('drawer kick', e); return false; }
+  }
+  return null;
 }
 export { stamp };

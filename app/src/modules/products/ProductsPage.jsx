@@ -102,7 +102,7 @@ export default function ProductsPage({ query }) {
           ...(can('products.edit') ? [{ key: 'sel', label: <input type="checkbox" aria-label={t('Select all')} checked={rows.length > 0 && rows.every((p) => sel.has(p.id))} onClick={(e) => { e.stopPropagation(); setSel(rows.every((p) => sel.has(p.id)) ? new Set() : new Set(rows.map((p) => p.id))); }} />, width: '44px', sortable: false, render: (p) => <input type="checkbox" checked={sel.has(p.id)} aria-label={t('Select')} onClick={(e) => { e.stopPropagation(); toggle(p.id); }} /> }] : []),
           { key: 'name', label: t('Product'), width: '2.6fr', render: (p) => (
             <div class="row" style={{ gap: '10px', minWidth: 0 }}>
-              {p.image ? <img src={p.image} alt="" style={{ width: '36px', height: '36px', borderRadius: '9px', objectFit: 'cover', flex: 'none' }} /> : <span class="ico-bub" style={{ width: '36px', height: '36px', background: (c.catById.get(p.category_id)?.color || '#1F3C7A') + '1f', color: c.catById.get(p.category_id)?.color || 'var(--navy)' }}><Icon name={c.catById.get(p.category_id)?.icon || 'box'} size={17} /></span>}
+              {p.image ? <img src={p.image} alt="" style={{ width: '36px', height: '36px', borderRadius: '6px', objectFit: 'cover', flex: 'none' }} /> : null}
               <div style={{ minWidth: 0 }}><div class="ellipsis bold">{p.favourite && <Icon name="star" size={13} style={{ display: 'inline', color: 'var(--sun-d)', marginRight: '4px', verticalAlign: '-1px' }} />}{p.name}</div>
                 <div class="small mute ellipsis mono">{[p.sku, p.barcode, p.has_variants && t('{n} variants', { n: c.products.filter((v) => v.parent_id === p.id).length })].filter(Boolean).join(' · ')}</div></div>
             </div>) },

@@ -1,5 +1,18 @@
 # Pentarch POS app — QA report
 
+## UI redesign 2027 — "Pentarch Till" (26 Dec 2026)
+
+Design notes: `../docs/ui-redesign-2027.md`. New script `qa/scripts/redesign.mjs` (1440×900 + 390×844, Chromium with a fake camera; `CAM_Y4M=<y4m>` feeds a real EAN-13 into the camera); screenshots in `/home/claude/out/pos/`.
+
+| Script | Result | Notes |
+|---|---|---|
+| `qa/scripts/redesign.mjs` | 52/52 | till focus, rail, list mode, wedge bursts (focus on tile / cart line / search), `4*` multiplier, unknown barcode, quick keys edit saved to settings, camera dialog + real EAN-13 decoded from video (ZXing fallback), split tender, SMS receipt, hold/recall F8/F7, scan on Home → Sell, Excel export (unzipped: 5 `SUBTOTAL`, 56 margin `IF` formulas, zip valid), lock + PIN, presets (butchery scale barcode 2108001012508 → 1.25 kg, car wash staff picker, solar serial + 24-month warranty, pharmacy, restaurant, salon, minimart carton barcode), no sideways scroll on 19 phone routes |
+| `npm test` | 34/34 | new `test/redesign.test.mjs`: XLSX columns/dates/zip/formulas/escaping, ESC/POS builder (init, 32-col layout, wrap, QR, drawer pulse, cut, ASCII folding), scale barcode round-trip |
+| `i18n-check` | 2,830/2,830 | 93 new strings translated |
+| `run-all.sh` (all earlier flows + visual passes) | 157/166 first run → all fixed or re-run green | fixed: Enter that ends a scan in the search box opened Pay (scanner `_ppScan` now ignored by the till key handler); "Return items / find a receipt" restored in the empty cart; tests updated for the new cart markup (quantity chip), the quick-keys default view and the "Export CSV" label. `flows-quotes` first step timed out once (passes on re-run, also passes on the previous build). `flows-reports` speed step: dead-stock 1.02 s vs the 1 s budget — the whole run was ~4× slower than the November machine (sales summary 446 ms vs 80–110 ms); the report engine is unchanged |
+
+Defects found and fixed during the redesign: scan + Enter opened the tender; hold-name typed by a fast robot counted as a scan (test now types at human speed — real scanners are ≥4 chars in < 50 ms); report period seg, tabs, settings nav, wizard steps and tender methods scrolled sideways on phones (now wrap); search placeholder cut at 1024 px (F2 chip hidden below 1100 px).
+
 ## Integrated build — Phase 1 + 2, plugin 1.1.0 (9 Nov 2026)
 
 Main branch after merging Inventory & Purchasing, Reports & Dashboard & Expenses, and Restaurant & Services & Quotes. Run **serially** on an idle 2-CPU machine (`qa/scripts/run-all.sh` with `OLD_DIST`, log `qa/results-integrated.txt`; previews :4173 → mock :8787 and :4174 → real WordPress :8080).

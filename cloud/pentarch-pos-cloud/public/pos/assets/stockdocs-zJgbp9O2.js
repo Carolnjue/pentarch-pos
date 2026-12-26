@@ -1,0 +1,45 @@
+import{bN as e,t,bO as v,p as y,a9 as l,a0 as u}from"./index-C1yfZfhV.js";const _={cash:"Cash",mpesa:"M-Pesa",bank:"Bank",cheque:"Cheque",card:"Card"},k=s=>t(_[s]||s),f=s=>new Date(s).toLocaleDateString("en-KE",{day:"2-digit",month:"short",year:"numeric"}),$=s=>{const n=Math.round((Number(s)||0)*1e3)/1e3;return Number.isInteger(n),String(n)},h=`h1{font:700 22px 'Instrument Sans',Arial;margin:0;letter-spacing:-.01em} .strip{height:2px;background:#0B1324;margin:10px 0 14px}
+th{background:#0A1530;color:#fff;padding:7px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em} td{padding:6px 7px;border-bottom:1px solid #ddd} .n{text-align:right;font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.box{border:1px solid #ccc;border-radius:6px;padding:8px 10px} .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px} .k{font-size:10px;text-transform:uppercase;color:#555;letter-spacing:.05em}
+.blank{display:inline-block;min-width:70px;border-bottom:1px solid #000;height:16px} .sig{margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:30px} .sig div{border-top:1px solid #000;padding-top:4px;font-size:11px}
+.foot{margin-top:22px;color:#555;font-size:10.5px}`;function b(s,n,c,r){const i=s.business,o=s.branch;return`<div class="row"><div>${i.logo?`<img src="${i.logo}" alt="" style="max-height:54px;max-width:160px;display:block;margin-bottom:4px">`:""}<div class="b l">${e(i.name)}</div>
+  <div class="s">${e([o?.name,o?.address||i.address,i.town].filter(Boolean).join(" · "))}</div><div class="s">${e(y(o?.phone||i.phone))}${i.email?" · "+e(i.email):""}${i.kra_pin?" · KRA PIN "+e(i.kra_pin):""}</div></div>
+  <div class="r"><h1>${e(n)}</h1><div class="b">${e(c||"")}</div><div class="s">${f(r||Date.now())}</div></div></div><div class="strip"></div>`}const x=(s,n)=>n?`<div class="box"><div class="k">${e(s)}</div><b>${e(n.name)}</b>${n.contact?`<div class="s">${e(n.contact)}</div>`:""}<div class="s">${e(y(n.phone))}${n.email?" · "+e(n.email):""}</div>${n.kra_pin?`<div class="s">KRA PIN ${e(n.kra_pin)}</div>`:""}</div>`:"<div></div>",m=()=>`<div class="foot">${t("Printed {d}",{d:new Date().toLocaleString("en-KE")})} · Powered by Pentarch POS</div>`;function w(s,n,c){const r=s.lines.map((o,a)=>`<tr><td>${a+1}</td><td>${e(o.name)}</td><td class="n">${$(o.qty)}</td><td class="n">${l(o.cost)}</td><td class="n">${l(Math.round(o.qty*o.cost))}</td></tr>`).join(""),i=`${b(c,t("PURCHASE ORDER"),s.no,s.created_at)}
+  <div class="grid">${x(t("Supplier"),n)}<div class="box"><div class="k">${t("Deliver to@@po")}</div><b>${e(c.business.name)}</b><div class="s">${e(c.branch?.name||"")}</div>
+  ${s.expected_date?`<div class="s">${t("Expected by")}: <b>${e(s.expected_date)}</b></div>`:""}${n?.terms_days?`<div class="s">${t("Payment terms")}: ${t("{n} days",{n:n.terms_days})}</div>`:""}</div></div>
+  <table><tr><th>#</th><th>${t("Item")}</th><th class="n">${t("Qty")}</th><th class="n">${t("Unit cost")}</th><th class="n">${t("Amount")}</th></tr>${r}</table>
+  <div class="r xl" style="margin-top:12px">${t("Total")}: ${u(s.total||0)}</div>
+  ${s.notes?`<div class="box" style="margin-top:12px"><div class="k">${t("Notes")}</div>${e(s.notes)}</div>`:""}
+  ${c.settings?.po_footer?`<div class="s" style="margin-top:10px">${e(c.settings.po_footer)}</div>`:""}
+  <div class="sig"><div>${t("Authorised by")}</div><div>${t("Supplier acknowledgement")}</div></div>${m()}`;return v(i,{paper:"a4",title:s.no,css:h})}function E(s,n,c){const r=s.lines.map(i=>`• ${i.name} × ${$(i.qty)}${i.cost?` @ ${l(i.cost)}`:""}`).join(`
+`);return`${t("Hello {name},",{name:(n?.contact||n?.name||"").split(" ")[0]})}
+${t("Please supply the following for {biz} ({branch}):",{biz:c.business.name,branch:c.branch?.name||""})}
+
+${t("Order")} ${s.no}
+${r}
+
+${t("Total")}: ${u(s.total||0)}${s.expected_date?`
+`+t("Expected by")+": "+s.expected_date:""}${s.notes?`
+`+s.notes:""}
+
+${t("Thank you.")}`}function R(s,n,c,r=""){const i=s.kind==="return",o=s.lines.map((d,g)=>`<tr><td>${g+1}</td><td>${e(d.name)}${d.batch_no?`<div class="s">${t("Batch")} ${e(d.batch_no)}${d.expiry?" · "+t("Exp")+" "+e(d.expiry):""}</div>`:""}${d.serials?.length?`<div class="s">${t("Serials")}: ${e(d.serials.join(", "))}</div>`:""}${d.pack?`<div class="s">${$(d.pack.qty)} × ${e(d.pack.name)}</div>`:""}</td>
+    <td class="n">${$(Math.abs(d.qty))}</td><td class="n">${l(d.cost)}</td><td class="n">${l(Math.round(Math.abs(d.qty)*d.cost))}</td></tr>`).join(""),a=(s.extra_costs||[]).filter(d=>d.amount).map(d=>`<div class="row"><span>${e(d.label||t("Extra cost"))}</span><span class="n">${l(d.amount)}</span></div>`).join(""),p=`${b(c,i?t("GOODS RETURN NOTE"):t("GOODS RECEIVED NOTE"),s.no,s.created_at)}
+  <div class="grid">${x(t("Supplier"),n)}<div class="box">${s.supplier_invoice_no?`<div class="k">${t("Supplier invoice no.")}</div><b>${e(s.supplier_invoice_no)}</b>`:""}
+  ${i&&s.reason?`<div class="k">${t("Reason")}</div><b>${e(s.reason)}</b>`:""}${r?`<div class="s">${i?t("Returned by"):t("Received by")}: ${e(r)}</div>`:""}</div></div>
+  <table><tr><th>#</th><th>${t("Item")}</th><th class="n">${t("Qty")}</th><th class="n">${t("Unit cost")}</th><th class="n">${t("Amount")}</th></tr>${o}</table>
+  <div style="margin-left:auto;width:280px;margin-top:10px">${a?`<div class="row"><span>${t("Goods")}</span><span class="n">${l(Math.abs(s.subtotal))}</span></div>${a}`:""}
+  <div class="row xl"><span>${i?t("Credit (return)"):t("Total")}</span><span>${u(Math.abs(s.total))}</span></div>${s.paid?`<div class="row"><span>${t("Paid on delivery")}</span><span class="n">${l(s.paid)}</span></div>`:""}</div>
+  ${s.note?`<div class="box" style="margin-top:12px"><div class="k">${t("Notes")}</div>${e(s.note)}</div>`:""}
+  <div class="sig"><div>${i?t("Returned by"):t("Received by")}</div><div>${t("Supplier / driver")}</div></div>${m()}`;return v(p,{paper:"a4",title:s.no,css:h})}function P(s,n,c){const r=s.status==="received",i=s.lines.map((a,p)=>`<tr><td>${p+1}</td><td>${e(a.name)}${a.batches?.filter(d=>d.batch_no).length?`<div class="s">${a.batches.filter(d=>d.batch_no).map(d=>`${e(d.batch_no)} (${$(d.qty)})`).join(", ")}</div>`:""}${a.serials?.length?`<div class="s">${e(a.serials.join(", "))}</div>`:""}</td>
+    <td class="n">${$(a.qty)}</td><td class="n">${r?$(a.received):'<span class="blank"></span>'}</td></tr>`).join(""),o=`${b(n,t("STOCK TRANSFER"),s.no,s.sent_at||s.created_at)}
+  <div class="grid"><div class="box"><div class="k">${t("From")}</div><b>${e(c(s.from_branch_id))}</b></div><div class="box"><div class="k">${t("To")}</div><b>${e(c(s.to_branch_id))}</b></div></div>
+  <table><tr><th>#</th><th>${t("Item")}</th><th class="n">${t("Qty sent")}</th><th class="n">${t("Qty received")}</th></tr>${i}</table>
+  ${s.note?`<div class="box" style="margin-top:12px"><div class="k">${t("Notes")}</div>${e(s.note)}</div>`:""}
+  <div class="sig"><div>${t("Sent by")}</div><div>${t("Received by")}</div></div>${m()}`;return v(o,{paper:"a4",title:s.no,css:h})}function T(s,n,c,{blind:r}){const i=`${b(c,t("STOCK COUNT SHEET"),s.no,s.created_at)}
+  <div class="s" style="margin-bottom:8px">${t("Write the quantity you find on the shelf. Count every item, including the store room.")}</div>
+  <table><tr><th>#</th><th>${t("Item")}</th><th>${t("Barcode / SKU")}</th>${r?"":`<th class="n">${t("System")}</th>`}<th class="n">${t("Counted")}</th></tr>
+  ${n.map((o,a)=>`<tr><td>${a+1}</td><td>${e(o.product.name)}</td><td class="s">${e(o.product.barcode||o.product.sku||"")}</td>${r?"":`<td class="n">${$(o.expected)} ${e(o.product.unit!=="pc"?o.product.unit:"")}</td>`}<td class="n">${o.counted!=null?$(o.counted):'<span class="blank"></span>'}</td></tr>`).join("")}</table>
+  <div class="sig"><div>${t("Counted by")}</div><div>${t("Checked by")}</div></div>${m()}`;return v(i,{paper:"a4",title:s.no,css:h})}function C(s,n,c){const r=[];for(const a of n.docs)r.push({at:a.created_at,ref:a.no+(a.supplier_invoice_no?" / "+a.supplier_invoice_no:""),desc:a.kind==="return"?t("Goods returned"):t("Goods received"),debit:a.kind==="return"?-a.total:0,credit:a.kind==="return"?0:a.total});for(const a of n.payments)r.push({at:a.created_at,ref:a.ref||"",desc:a.amount<0?t("Refund from supplier"):t("Payment")+" — "+k(a.method),debit:a.amount>0?a.amount:0,credit:a.amount<0?-a.amount:0});r.sort((a,p)=>a.at-p.at);let i=0;const o=`${b(c,t("SUPPLIER STATEMENT"),"",Date.now())}${x(t("Supplier"),s)}
+  <table style="margin-top:12px"><tr><th>${t("Date")}</th><th>${t("Reference")}</th><th>${t("Details")}</th><th class="n">${t("Paid / returned")}</th><th class="n">${t("Supplied")}</th><th class="n">${t("Balance")}</th></tr>
+  ${r.map(a=>(i+=a.credit-a.debit,`<tr><td>${f(a.at)}</td><td>${e(a.ref)}</td><td>${e(a.desc)}</td><td class="n">${a.debit?l(a.debit):""}</td><td class="n">${a.credit?l(a.credit):""}</td><td class="n">${l(i)}</td></tr>`)).join("")}</table>
+  <div class="r xl" style="margin-top:14px">${t("We owe")}: ${u(n.balance)}</div>${m()}`;return v(o,{paper:"a4",title:"Statement "+s.name,css:h})}export{E as a,T as c,R as g,w as p,C as s,P as t};

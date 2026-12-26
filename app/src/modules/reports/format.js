@@ -60,6 +60,80 @@ export function exportCsv(def, res, ctx) {
   return name;
 }
 
+/** Excel workbook: a Summary sheet (KPIs) and one sheet per table, numbers as numbers, totals as =SUM() and margins as formulas. */
+export async function exportXlsx(def, res, ctx) {
+  const X = await import('../../lib/xlsx.js');
+  const b = S.business.value || {};
+  const title = res.title ? t(def.title) + ' — ' + res.title : t(def.title);
+  const numStyle = { money: 'money', int: 'int', qty: 'qty', pct: 'pct', datetime: 'date', date: 'date' };
+  const cellOf = (c, r) => {
+    const v = raw(c, r);
+    if (v == null || v === '') return null;
+    switch (c.kind) {
+      case 'money': return { v: typeof v === 'number' ? v / 100 : v, s: 'money' };
+      case 'int': case 'qty': return typeof v === 'number' ? { v, s: numStyle[c.kind] } : { v: String(v) };
+      case 'pct': return typeof v === 'number' ? { v: v / 100, s: 'pct' } : { v: String(v) };
+      case 'date': case 'datetime': return typeof v === 'number' && v ? { v: X.excelDate(v), s: 'date' } : { v: String(v || '') };
+      default: return { v: c.text ? String(c.text(r) ?? '') : String(v) };
+    }
+  };
+  const summary = [
+    [{ v: b.name || 'Pentarch POS', s: 'title' }],
+    [{ v: title, s: 'text_b' }],
+    [{ v: periodText(ctx) }],
+    [{ v: t('Exported {d} from Pentarch POS', { d: new Date().toLocaleString('en-KE') }), s: 'note' }],
+    []
+  ];
+  if (res.sentence) summary.push([{ v: res.sentence }], []);
+  if (res.kpis.length) {
+    summary.push([{ v: t('Figure'), s: 'head' }, { v: t('Value'), s: 'head' }, { v: t('Note'), s: 'head' }]);
+    for (const k of res.kpis) {
+      const v = k.kind === 'money' ? { v: k.value / 100, s: 'money' } : k.kind === 'pct' ? { v: k.value / 100, s: 'pct' } : typeof k.value === 'number' ? { v: k.value, s: k.kind === 'qty' ? 'qty' : 'int' } : { v: String(k.value) };
+      summary.push([{ v: k.label }, v, k.sub ? { v: k.sub, s: 'note' } : null]);
+    }
+  }
+  const sheets = [{ name: t('Summary'), cols: [34, 18, 40], rows: summary }];
+  for (const tb of res.tables.filter((x) => x.rows.length)) {
+    let cols = tb.columns;
+    // margins in the app are profit ÷ sales excluding VAT: bring that column into the sheet so the formula matches the screen
+    if (cols.some((c) => c.key === 'margin') && !cols.some((c) => c.key === 'net') && tb.rows.some((r) => typeof r.net === 'number')) cols = [...cols, { key: 'net', label: t('Sales excl. VAT'), kind: 'money' }];
+    const keyIdx = Object.fromEntries(cols.map((c, i) => [c.key, i]));
+    const rows = [cols.map((c) => ({ v: c.label, s: 'head' }))];
+    const first = 2, last = tb.rows.length + 1; // 1-based Excel rows of the data
+    tb.rows.forEach((r, ri) => {
+      const row = cols.map((c) => cellOf(c, r));
+      // margin % = profit / net sales, as a live formula when both columns are in the sheet
+      const mi = keyIdx.margin, pi = keyIdx.profit, ni = keyIdx.net;
+      if (mi != null && pi != null && ni != null && cols[mi].kind === 'pct') {
+        const n = ri + 2;
+        row[mi] = { f: `IF(${X.colName(ni)}${n}=0,0,${X.colName(pi)}${n}/${X.colName(ni)}${n})`, v: row[mi]?.v, s: 'pct' };
+      }
+      rows.push(row);
+    });
+    if (tb.foot) {
+      const n = last + 1;
+      rows.push(cols.map((c, i) => {
+        const fv = c.key === 'net' && tb.foot.net == null ? tb.rows.reduce((a, r) => a + (r.net || 0), 0) : tb.foot[c.key];
+        const L = X.colName(i);
+        if (['money', 'int', 'qty'].includes(c.kind) && typeof fv === 'number') {
+          return { f: `SUBTOTAL(9,${L}${first}:${L}${last})`, v: c.kind === 'money' ? fv / 100 : fv, s: c.kind === 'money' ? 'money_b' : c.kind === 'qty' ? 'qty_b' : 'int_b' };
+        }
+        if (c.kind === 'pct' && c.key === 'margin' && keyIdx.profit != null && keyIdx.net != null) {
+          const P = X.colName(keyIdx.profit), N = X.colName(keyIdx.net);
+          return { f: `IF(${N}${n}=0,0,${P}${n}/${N}${n})`, v: typeof fv === 'number' ? fv / 100 : undefined, s: 'pct_b' };
+        }
+        if (c.kind === 'pct' && typeof fv === 'number') return { v: fv / 100, s: 'pct_b' };
+        return { v: fv == null ? '' : cellText(c, { ...tb.foot, __foot: true }), s: 'text_b' };
+      }));
+    }
+    const widths = cols.map((c, i) => Math.min(48, Math.max(10, String(c.label).length + 2, ...tb.rows.slice(0, 200).map((r) => String(cellText(c, r)).length + 2))));
+    sheets.push({ name: tb.title || t(def.title), cols: widths, rows, freeze: 1 });
+  }
+  const name = `${def.id}-${ctx.range ? dayKey(ctx.from) + '_' + dayKey(ctx.to - 1) : dayKey(Date.now())}.xlsx`;
+  download(name, X.workbook(sheets, { title, company: b.name || '' }));
+  return name;
+}
+
 /** A4 print document. */
 export function reportHtml(def, res, ctx) {
   const b = S.business.value || {};

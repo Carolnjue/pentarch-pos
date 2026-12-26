@@ -13,7 +13,7 @@ export const BUSINESS_TYPES = [
     modules: { batches: true, credit: false, loyalty: true } },
   { id: 'boutique', label: 'Boutique, fashion & shoes', icon: 'shirt', color: '#5b3a8c', vat: false, salesPerDay: 14, pattern: 'fashion',
     modules: { variants: true, loyalty: true } },
-  { id: 'electronics', label: 'Electronics & phone shop', icon: 'phone', color: '#182A55', vat: true, salesPerDay: 12, pattern: 'fashion',
+  { id: 'electronics', label: 'Electronics, phones & solar', icon: 'phone', color: '#182A55', vat: true, salesPerDay: 12, pattern: 'fashion',
     modules: { serials: true, credit: true, quotes: true } },
   { id: 'cosmetics', label: 'Cosmetics & beauty shop', icon: 'sparkle', color: '#C9301F', vat: false, salesPerDay: 30, pattern: 'fashion',
     modules: { loyalty: true, batches: false } },
@@ -27,6 +27,8 @@ export const BUSINESS_TYPES = [
     modules: { restaurant: true, units: true, credit: true } },
   { id: 'salon', label: 'Salon, barber & spa', icon: 'scissors', color: '#5b3a8c', vat: false, salesPerDay: 22, pattern: 'salon',
     modules: { services: true, loyalty: true } },
+  { id: 'car_wash', label: 'Car wash & detailing', icon: 'car', color: '#23407E', vat: false, salesPerDay: 28, pattern: 'carwash',
+    modules: { services: true, loyalty: true, credit: true } },
   { id: 'stationery', label: 'Stationery, bookshop & cyber', icon: 'book', color: '#1F3C7A', vat: false, salesPerDay: 45, pattern: 'retail',
     modules: { services: true, credit: true } },
   { id: 'wholesale', label: 'Wholesale & distribution', icon: 'truck', color: '#182A55', vat: true, salesPerDay: 24, pattern: 'trade',
@@ -70,6 +72,10 @@ export function demoStaff(type) {
     { name: 'Esther Njeri', role: 'cashier', pin: '5151', phone: '0790 118 245', commission_pct: 30 },
     { name: 'Kevin Omondi', role: 'cashier', pin: '5252', phone: '0701 476 309', commission_pct: 35 },
     { name: 'Faith Moraa', role: 'cashier', pin: '5353', phone: '0757 203 961', commission_pct: 30 });
+  if (type === 'car_wash') base.push(
+    { name: 'Dennis Kamau', role: 'cashier', pin: '5151', phone: '0790 552 118', commission_pct: 30 },
+    { name: 'Collins Wekesa', role: 'cashier', pin: '5252', phone: '0702 318 664', commission_pct: 30 },
+    { name: 'Ibrahim Noor', role: 'cashier', pin: '5353', phone: '0759 640 227', commission_pct: 25 });
   if (['wholesale', 'minimart', 'hardware'].includes(type)) base.push({ name: 'Janet Wairimu', role: 'accountant', pin: '6666', phone: '0720 845 113' });
   return base;
 }
@@ -89,13 +95,14 @@ export const DEMO_SUPPLIERS = {
   agrovet: ['Elgon Kenya', 'Kenya Seed Company', 'Unga Farm Care', 'Twiga Chemicals', 'Osho Chemicals'],
   pharmacy: ['Dawa Ltd', 'Harleys Ltd', 'Surgipharm', 'Cosmos Ltd', 'Laborex Kenya'],
   boutique: ['Gikomba Wholesalers', 'Eastleigh Fashion House', 'Bata Shoe Company', 'Rivatex East Africa'],
-  electronics: ['Safaricom Dealer Desk', 'Transsion Kenya', 'Samsung Distributor EA', 'Mobicom Kenya'],
+  electronics: ['Safaricom Dealer Desk', 'Transsion Kenya', 'Samsung Distributor EA', 'Mobicom Kenya', 'Davis & Shirtliff Solar'],
   cosmetics: ['Beiersdorf EA', 'Haco Industries', 'Sasini Beauty Imports', 'Interconsumer Products'],
   butchery: ['Kenya Meat Commission', 'Ngong Livestock Traders', 'Kenchic', 'Farmers Choice'],
   bakery: ['Unga Ltd', 'Kabras Sugar', 'Brookside Dairy', 'Kenchic (eggs)', 'Bidco Africa'],
   restaurant: ['Twiga Foods', 'Kenchic', 'Brookside Dairy', 'Coca-Cola Beverages Africa', 'Wakulima Market Traders'],
   bar: ['East African Breweries', 'Kenya Wine Agencies', 'Coca-Cola Beverages Africa', 'Keroche Breweries'],
   salon: ['Darling Kenya', 'Haco Industries', 'Beauty Supply Kenya', 'Strategic Industries'],
+  car_wash: ['Total Energies Kenya', 'Autoglym Distributor Nairobi', 'Kenpoly Manufacturers', 'Chandaria Industries'],
   stationery: ['Kartasi Brands', 'Text Book Centre', 'Kenya Literature Bureau', 'Office Point Ltd'],
   wholesale: ['Bidco Africa', 'Unga Ltd', 'Pwani Oil', 'Kapa Oil Refineries', 'Mumias Sugar', 'Menengai Oil'],
   autospares: ['Toyota Kenya Parts', 'Kingsway Tyres', 'Total Energies Kenya', 'CMC Motors Parts', 'Ryce East Africa'],
