@@ -315,4 +315,21 @@ See `QA-REPORT.md`. The test scripts live in `cloud/qa/`:
 | `pos-smoke.mjs` | the POS build served under /pos/ |
 | `install-smoke.mjs` | fresh install of the zip through wp-admin (upload, activate) + live smoke: demo, trial, sale + sync, agent sign-in, demo-booking shortcode on a new page. Unlinks a dev symlink first — never deletes it through WordPress |
 
-They expect WordPress at `http://127.0.0.1:8080` (with the SQLite drop-in) and the helper `/home/claude/wptest/wpset.php`.
+| `public-config-php-test.php` | `/public/config`: no price fields for anonymous callers (standalone PHP, no WordPress needed) |
+
+They expect WordPress at `http://127.0.0.1:8080` and the helper `/home/claude/wptest/wpset.php`. Create both with:
+
+```
+bash cloud/qa/wp-env/setup.sh        # WordPress + SQLite drop-in on PHP's built-in server, plugin copied from this repo
+node cloud/qa/api-test.mjs && node cloud/qa/admin-e2e.mjs
+```
+
+`setup.sh` does the following:
+- copies WordPress core (with the SQLite Database Integration drop-in) to `/home/claude/wptest/wp`;
+- installs it with the user `admin` / `AdminPass123!` and pretty permalinks;
+- copies the plugin from this repo and activates it;
+- adds the `/systems/pos/` page with the demo-form and trial-link shortcodes;
+- writes every email to `wp-content/mail.log` instead of sending it;
+- starts `php -S 127.0.0.1:8080 -t wp router-wp.php`.
+
+Run it again after changing the plugin, so the copied plugin is refreshed. `admin-e2e.mjs` seeds its own agent, lead and trial, so it does not depend on what other scripts left behind. The app's `qa/scripts/run-all.sh` runs these scripts too whenever `:8080` answers.

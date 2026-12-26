@@ -1,5 +1,21 @@
 # Pentarch POS app — QA report
 
+## Sixth pass: the skipped tests now run (26 Dec 2026, no product change)
+
+- **Local WordPress for the real-cloud tests:** `cloud/qa/wp-env/setup.sh` runs WordPress 7.2 with the SQLite drop-in on PHP 8.3's built-in server, with the plugin copied from this repo and active on :8080. MariaDB is not available in this sandbox, so it uses SQLite.
+- **`qa/scripts/run-all.sh` with that WordPress running and `OLD_DIST` set to the 1.2 build:** **271 steps passed, 0 failed. Nothing was skipped.**
+  - The real-cloud `flows-sync` (8) and `flows-onboarding` (3) passed.
+  - `cloud/qa/api-test.mjs` passed 39/39. It includes the anonymous `/public/config` check (no price fields) and the till-token and agent-token checks (prices present).
+  - `cloud/qa/admin-e2e.mjs` passed 12/12.
+  - `public-config-php-test.php` passed 9/9.
+  - The database upgrade test passed from **1.2** (git e55c785, IndexedDB 20) to the current build (IndexedDB 30, new table `etims_reports`): every record was kept, the demo database upgraded, and a sale was made after the upgrade. It also passed from 1.2.1 (git 0ffe4d0).
+- **Fixes, all in the test setup; no product code failed:**
+  - `admin-e2e.mjs` relied on data left by other scripts: an agent with an unpaid business, and a `/systems/pos/` page. It now seeds its own agent, lead and trial through the API. The setup script creates the page.
+  - The first local server served WordPress's own CSS and JS as 404s, because its document root was wrong. The setup script now starts it with `-t wp`.
+  - `upgrade-v1.mjs` assumed Phase 1 to Phase 2 (IndexedDB 10 to 20). It now reads the current schema version and tables from `src/db/schema.js`, so it works from any older build. The checks are unchanged: same counts, same sale, same demo check.
+  - `run-all.sh` now also runs the plugin's API, admin and public-config tests whenever :8080 answers. Its summary counts their PASS/FAIL lines.
+
+
 ## Fifth pass: prices off the public config, phone and laptop polish (1.4.1, 26 Dec 2026)
 
 **Results**

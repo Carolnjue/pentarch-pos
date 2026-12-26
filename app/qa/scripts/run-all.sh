@@ -3,7 +3,8 @@
 # WordPress cloud (if it answers on :8080), performance and the visual passes. Output → qa/results.txt
 # Needs: `npm run build`, `npm run preview` (:4173), `npm run mock-cloud` (:8787) and the agents preview (:4175); for the real cloud also
 #        `POS_CLOUD=http://127.0.0.1:8080 npx vite preview --port 4174 --strictPort`.
-# Optional: OLD_DIST=<dist of the Phase 1 build (git c775899)> runs the v1 → v2 database upgrade test.
+# Optional: OLD_DIST=<an older build, e.g. 1.2 from git e55c785 — see qa/scripts/upgrade-v1.mjs> runs the database upgrade test.
+# Real cloud: bash ../cloud/qa/wp-env/setup.sh starts WordPress + the plugin on :8080 (SQLite, PHP built-in server).
 # Run it SERIALLY on an otherwise idle machine — the wedge-scanner and sync steps are timing-sensitive under CPU load.
 cd "$(dirname "$0")/../.." || exit 1
 OUT=qa/results.txt
@@ -20,6 +21,10 @@ if [ -n "$OLD_DIST" ]; then run node qa/scripts/upgrade-v1.mjs; else echo "=====
 if curl -s -m 3 http://127.0.0.1:8080/wp-json/pentarch-pos/v1/public/ping | grep -q '"ok":true'; then
   CLOUD=http://127.0.0.1:8080 BASE=http://localhost:4174/pos/ run node qa/scripts/flows-sync.mjs
   CLOUD=http://127.0.0.1:8080 BASE=http://localhost:4174/pos/ run node qa/scripts/flows-onboarding.mjs
+  # the plugin's own end-to-end tests against the same WordPress (set up with cloud/qa/wp-env/setup.sh)
+  run node ../cloud/qa/api-test.mjs
+  run node ../cloud/qa/admin-e2e.mjs
+  run php ../cloud/qa/public-config-php-test.php
 else
   echo "===== real cloud not running on :8080 — skipped" | tee -a "$OUT"
 fi
@@ -35,4 +40,4 @@ LANG_UI=sw run node qa/scripts/visual-p2.mjs desk phone
 run node qa/scripts/polish-audit.mjs
 LANG_UI=sw run node qa/scripts/polish-audit.mjs
 echo "===== summary" | tee -a "$OUT"
-echo "passed steps: $(grep -c '✔' "$OUT")   failed steps: $(grep -c '✘' "$OUT")" | tee -a "$OUT"
+echo "passed steps: $(grep -cE '✔|^  PASS ' "$OUT")   failed steps: $(grep -cE '✘|^  FAIL ' "$OUT")" | tee -a "$OUT"

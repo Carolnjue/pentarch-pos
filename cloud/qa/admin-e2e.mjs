@@ -49,7 +49,7 @@ await step('Every admin screen renders without PHP notices or JS errors', async 
   }
   await page.goto(`${BASE}/wp-admin/admin.php?page=ppc-settings`);
   await shot('admin-08-settings-full', true);
-  assert.deepEqual(errors.filter((e) => !/favicon|ERR_TUNNEL|ERR_NAME|ERR_CONNECTION/.test(e)), []);
+  assert.deepEqual(errors.filter((e) => !/favicon|ERR_TUNNEL|ERR_NAME|ERR_CONNECTION/.test(e)), [], 'console errors: ' + JSON.stringify(errors).slice(0, 600));
 });
 
 await step('Agents: approve pending agent from the list', async () => {
@@ -62,9 +62,16 @@ await step('Agents: approve pending agent from the list', async () => {
   await shot('admin-11-agent-detail');
 });
 
-// an agent with commissions AND a business not paid yet (does not depend on which test ran last)
-const agentWithData = sqlVar(`SELECT a.id FROM {p}agents a WHERE EXISTS (SELECT 1 FROM {p}commissions c WHERE c.agent_id=a.id) AND EXISTS (SELECT 1 FROM {p}tenants t WHERE t.agent_id=a.id AND t.first_paid_at IS NULL) ORDER BY a.id DESC LIMIT 1`)[0]
-  || sqlVar(`SELECT a.id FROM {p}agents a WHERE EXISTS (SELECT 1 FROM {p}commissions c WHERE c.agent_id=a.id) ORDER BY a.id DESC LIMIT 1`)[0];
+// Seed our own data instead of relying on what earlier scripts left behind: the agent approved above pushes a lead and
+// starts a 30-day trial for it, so this run always has an agent with a lead and a business that has not paid yet.
+const API = BASE + '/wp-json/pentarch-pos/v1';
+const agentCall = (method, path, body) => fetch(API + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + reg.token }, body: body ? JSON.stringify(body) : undefined }).then(async (r) => ({ status: r.status, body: await r.json() }));
+const leadId = ('L' + stamp + Math.random().toString(36).slice(2, 8)).toUpperCase().padEnd(26, '0').slice(0, 26);
+const tNow = Date.now();
+const seedPhone = '0700' + String(Math.floor(100000 + Math.random() * 899999));
+const pushed = await agentCall('POST', '/agents/leads/push', { changes: [{ entity: 'leads', id: leadId, updated_at: tNow, data: { id: leadId, business_name: 'Kiprono Hardware ' + stamp.slice(-3), contact_name: 'Owner Kiprono', phone: seedPhone, business_type: 'hardware', town: 'Eldoret', branches: 1, package_interest: 'software_setup', stage: 'new', notes: 'Seeded by admin-e2e', created_at: tNow, updated_at: tNow } }] });
+const trialRes = await agentCall('POST', '/agents/trials', { lead_id: leadId, business_name: 'Kiprono Hardware ' + stamp.slice(-3), business_type: 'hardware', owner_name: 'Owner Kiprono', phone: seedPhone, email: `kiprono.${stamp}@example.com`, town: 'Eldoret', county: 'Uasin Gishu' });
+const agentWithData = { id: reg.agent.id };
 await step('Agent detail with pipeline and commissions', async () => {
   await page.goto(`${BASE}/wp-admin/admin.php?page=ppc-agents&id=${agentWithData.id}`);
   await page.waitForSelector('.ppc-pipeline');
@@ -72,7 +79,8 @@ await step('Agent detail with pipeline and commissions', async () => {
   await shot('admin-12-agent-detail-data-full', true);
 });
 
-const tenant = sqlVar(`SELECT id, code FROM {p}tenants WHERE agent_id=${agentWithData.id} AND first_paid_at IS NULL ORDER BY created_at DESC LIMIT 1`)[0];
+const tenant = { id: trialRes.body.tenant_id };
+if (pushed.status !== 200 || trialRes.status !== 201) console.log('   seeding failed:', JSON.stringify(pushed).slice(0, 200), JSON.stringify(trialRes).slice(0, 300));
 await step('Business detail: record a payment via the form (auto amount) → commission flash', async () => {
   await page.goto(`${BASE}/wp-admin/admin.php?page=ppc-businesses&id=${tenant.id}`);
   await page.waitForSelector('.ppc-pay-form');
